@@ -175,3 +175,16 @@ export const fetchGroupSettlementsApi = (groupId) => apiFetch(`/groups/${groupId
 /** payload: { paidByUserId, paidToUserId, amount } */
 export const createSettlementApi = (groupId, payload) =>
   apiFetch(`/groups/${groupId}/settlements`, { method: 'POST', body: payload });
+
+// AI
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/**
+ * Turns "Spent 450 on pizza at Dominos yesterday" into form fields.
+ * Returns { amount, description, merchant, category, date, paidByUserId, splitWithUserIds, source: 'ai'|'rules' }.
+ */
+export const parseExpenseTextApi = (text, groupId = null) =>
+  apiFetch('/ai/parse-expense', { method: 'POST', body: { text, groupId, today: localToday() } });

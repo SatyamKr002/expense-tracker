@@ -2,6 +2,12 @@ import { useState } from 'react';
 import { useExpense } from '../../context/useExpense';
 import { Plus, Wallet, Trash2, PieChart } from 'lucide-react';
 import { formatMoney, parseMoney } from '../../utils/money';
+import SmartExpenseInput from '../common/SmartExpenseInput';
+
+const todayLocal = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 export default function IndividualExpenses() {
   const {
@@ -15,6 +21,7 @@ export default function IndividualExpenses() {
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState('Food');
   const [notes, setNotes] = useState('');
+  const [date, setDate] = useState(todayLocal);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('All');
 
   const categories = ['Food', 'Transport', 'Shopping', 'Bills', 'Entertainment', 'Other'];
@@ -29,11 +36,23 @@ export default function IndividualExpenses() {
       amount: value,
       category,
       notes,
+      date: date || todayLocal(),
     });
 
     setDescription('');
     setAmount('');
     setNotes('');
+    setDate(todayLocal());
+  };
+
+  // Fill the form from what the user said or typed; returns false if nothing useful came back.
+  const applyParsed = (result) => {
+    if (result.description) setDescription(result.description);
+    if (result.amount) setAmount(String(result.amount));
+    if (result.category && categories.includes(result.category)) setCategory(result.category);
+    if (result.merchant && result.merchant !== result.description) setNotes(result.merchant);
+    if (result.date) setDate(result.date);
+    return Boolean(result.amount || result.description);
   };
 
   const filteredExpenses =
@@ -77,7 +96,11 @@ export default function IndividualExpenses() {
           <Plus size={16} color="var(--primary)" /> Record Personal Expense
         </h3>
 
-        <form onSubmit={handleSubmit} style={{ marginTop: '12px' }}>
+        <div style={{ marginTop: '12px' }}>
+          <SmartExpenseInput onParsed={applyParsed} />
+        </div>
+
+        <form onSubmit={handleSubmit}>
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '8px', marginBottom: '8px' }}>
             <input
               type="text"
@@ -118,6 +141,16 @@ export default function IndividualExpenses() {
               onChange={(e) => setNotes(e.target.value)}
             />
           </div>
+
+          <input
+            type="date"
+            className="form-input"
+            aria-label="Date"
+            value={date}
+            max={todayLocal()}
+            onChange={(e) => setDate(e.target.value)}
+            style={{ marginBottom: '10px' }}
+          />
 
           <button type="submit" className="btn btn-primary btn-block">
             Save Personal Expense
