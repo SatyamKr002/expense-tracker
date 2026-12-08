@@ -123,7 +123,7 @@ export function ExpenseProvider({ children }) {
   const [isMobileFrame, setIsMobileFrame] = useState(true);
   const [activeModal, setActiveModal] = useState(null);
   const [modalData, setModalData] = useState(null);
-  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const [currency, setCurrency] = useState(() => localStorage.getItem('currency') || '₹');
 
   const currentUserId = currentUser?.id ?? null;

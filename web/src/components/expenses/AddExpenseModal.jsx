@@ -256,7 +256,7 @@ export default function AddExpenseModal() {
               min="0.01"
               inputMode="decimal"
               className="form-input"
-              style={{ fontSize: '20px', fontWeight: 800 }}
+              style={{ fontSize: '20px', fontWeight: 700 }}
               placeholder="0.00"
               value={amountText}
               onChange={(e) => setAmountText(e.target.value)}

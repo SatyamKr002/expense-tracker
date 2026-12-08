@@ -125,7 +125,7 @@ export default function CreateGroupModal() {
                     onClick={() => setMembers((prev) => prev.filter((x) => x.id !== m.id))}
                     title="Remove"
                   >
-                    <Trash2 size={14} color="var(--danger)" />
+                    <Trash2 size={14} color="var(--text-secondary)" />
                   </button>
                 </div>
               ))}

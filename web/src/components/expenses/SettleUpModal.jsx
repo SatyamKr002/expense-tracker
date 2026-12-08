@@ -92,7 +92,7 @@ export default function SettleUpModal() {
       <div className="bottom-sheet">
         <div className="sheet-header">
           <div className="sheet-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <HandCoins color="var(--success)" size={22} /> Settle Up
+            <HandCoins color="var(--text-secondary)" size={22} /> Settle Up
           </div>
           <button className="icon-btn" onClick={closeModal}>
             <X size={18} />
@@ -166,7 +166,7 @@ export default function SettleUpModal() {
                     min="0.01"
                     inputMode="decimal"
                     className="form-input"
-                    style={{ fontSize: '22px', fontWeight: 800, color: 'var(--success)' }}
+                    style={{ fontSize: '22px', fontWeight: 700 }}
                     placeholder="0.00"
                     value={amountText}
                     onChange={(e) => setAmountText(e.target.value)}
@@ -188,7 +188,7 @@ export default function SettleUpModal() {
 
                 <button
                   type="submit"
-                  className="btn btn-success btn-block"
+                  className="btn btn-primary btn-block"
                   style={{ marginTop: '20px', padding: '12px' }}
                   disabled={busy}
                 >

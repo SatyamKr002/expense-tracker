@@ -87,7 +87,7 @@ export default function Header() {
           onClick={toggleTheme}
           title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
         >
-          {theme === 'dark' ? <Sun size={18} color="#f59e0b" /> : <Moon size={18} color="#6366f1" />}
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
 
         {/* Desktop Frame Toggle */}
@@ -102,7 +102,7 @@ export default function Header() {
         {/* Logout */}
         {currentUser && (
           <button className="icon-btn" onClick={logoutUser} title="Sign Out">
-            <LogOut size={18} color="var(--danger)" />
+            <LogOut size={18} color="var(--text-secondary)" />
           </button>
         )}
       </div>

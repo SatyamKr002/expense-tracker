@@ -34,15 +34,15 @@ export default function ActivityLog() {
             <div
               key={act.id}
               className="group-card"
-              style={{ gap: '12px', ...(isExpense ? {} : { borderColor: 'var(--success-border)' }) }}
+              style={{ gap: '12px' }}
             >
               <div
                 className="group-icon"
                 style={{
                   width: '40px',
                   height: '40px',
-                  backgroundColor: isExpense ? 'var(--primary-light)' : 'var(--success-light)',
-                  color: isExpense ? 'var(--primary)' : 'var(--success)',
+                  backgroundColor: 'var(--bg-secondary)',
+                  color: 'var(--text-secondary)',
                 }}
               >
                 {isExpense ? <Receipt size={20} /> : <HandCoins size={20} />}
@@ -63,7 +63,7 @@ export default function ActivityLog() {
                   In {groupName} • {when}
                 </div>
               </div>
-              <div style={{ fontWeight: 700, fontSize: '14px', color: isExpense ? 'var(--text-primary)' : 'var(--success)' }}>
+              <div style={{ fontWeight: 600, fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>
                 {formatMoney(currency, act.amount)}
               </div>
             </div>

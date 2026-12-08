@@ -70,9 +70,15 @@ export default function GroupList() {
               </div>
               <div className="group-balance">
                 {balance > 0 ? (
-                  <span className="balance-tag positive">owed {formatMoney(currency, balance)}</span>
+                  <div className="amount-stack">
+                    <span className="amount">+{formatMoney(currency, balance)}</span>
+                    <span className="amount-label">you're owed</span>
+                  </div>
                 ) : balance < 0 ? (
-                  <span className="balance-tag negative">owe {formatMoney(currency, balance)}</span>
+                  <div className="amount-stack owe">
+                    <span className="amount">−{formatMoney(currency, balance)}</span>
+                    <span className="amount-label">you owe</span>
+                  </div>
                 ) : (
                   <span className="balance-tag neutral">settled</span>
                 )}
