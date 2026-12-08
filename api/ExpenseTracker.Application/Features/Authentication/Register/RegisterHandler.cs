@@ -1,6 +1,7 @@
-﻿using ExpenseTracker.Application.Abstractions.Authentication;
+using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Application.Abstractions.Persistence;
 using ExpenseTracker.Application.Common.Exceptions;
+using ExpenseTracker.Application.Features.Authentication.Common;
 using ExpenseTracker.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -12,22 +13,22 @@ namespace ExpenseTracker.Application.Features.Authentication.Register
     {
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
-        private readonly ITokenProvider _tokenProvider;
+        private readonly AuthSessionIssuer _sessionIssuer;
         private readonly IUnitOfWork _unitOfWork;
 
         public RegisterHandler(
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
-            ITokenProvider tokenProvider,
+            AuthSessionIssuer sessionIssuer,
             IUnitOfWork unitOfWork)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
-            _tokenProvider = tokenProvider;
+            _sessionIssuer = sessionIssuer;
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<RegisterResult> HandleAsync(
+        public async Task<AuthResult> HandleAsync(
             RegisterCommand command,
             CancellationToken cancellationToken = default)
         {
@@ -59,15 +60,15 @@ namespace ExpenseTracker.Application.Features.Authentication.Register
                 user,
                 cancellationToken);
 
+            var (result, _) = await _sessionIssuer.IssueAsync(
+                user,
+                DateTime.UtcNow,
+                cancellationToken);
+
+            // User and refresh token are saved together.
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            var token = _tokenProvider.Create(user);
-
-            return new RegisterResult(
-                user.Id,
-                user.Name,
-                user.Email,
-                token);
+            return result;
         }
     }
 }

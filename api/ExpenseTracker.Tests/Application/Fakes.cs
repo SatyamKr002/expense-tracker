@@ -11,6 +11,7 @@ internal sealed class FakeStore : IUnitOfWork
     public List<Group> Groups { get; } = [];
     public List<Expense> Expenses { get; } = [];
     public List<Settlement> Settlements { get; } = [];
+    public List<RefreshToken> RefreshTokens { get; } = [];
     public int SaveCount { get; private set; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -92,4 +93,39 @@ internal sealed class FakeSettlementRepository(FakeStore store) : ISettlementRep
         store.Settlements.Add(settlement);
         return Task.CompletedTask;
     }
+}
+
+internal sealed class FakeRefreshTokenRepository(FakeStore store) : IRefreshTokenRepository
+{
+    public Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken ct = default) =>
+        Task.FromResult(store.RefreshTokens.FirstOrDefault(x => x.TokenHash == tokenHash));
+
+    public Task<IReadOnlyList<RefreshToken>> GetUnrevokedByUserIdAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<RefreshToken>>(
+            store.RefreshTokens.Where(x => x.UserId == userId && !x.IsRevoked).ToList());
+
+    public Task AddAsync(RefreshToken refreshToken, CancellationToken ct = default)
+    {
+        store.RefreshTokens.Add(refreshToken);
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>Readable stand-in: tokens are unique strings, the "hash" is a prefix.</summary>
+internal sealed class FakeRefreshTokenGenerator : IRefreshTokenGenerator
+{
+    public TimeSpan Lifetime => TimeSpan.FromDays(7);
+    public string Generate() => Guid.NewGuid().ToString("N");
+    public string Hash(string token) => "hash:" + token;
+}
+
+internal sealed class FakeTokenProvider : ITokenProvider
+{
+    public string Create(User user) => $"access:{user.Id}:{Guid.NewGuid():N}";
+}
+
+internal sealed class FakePasswordHasher : IPasswordHasher
+{
+    public string Hash(string password) => "pw:" + password;
+    public bool Verify(string password, string passwordHash) => passwordHash == "pw:" + password;
 }

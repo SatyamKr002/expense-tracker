@@ -1,4 +1,4 @@
-﻿using ExpenseTracker.Application.Abstractions.Authentication;
+using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Application.Abstractions.Persistence;
 using ExpenseTracker.Infrastructure.Authentication;
 using ExpenseTracker.Infrastructure.Persistence;
@@ -30,11 +30,13 @@ namespace ExpenseTracker.Infrastructure
             services.AddScoped<IGroupRepository, GroupRepository>();
             services.AddScoped<IExpenseRepository, ExpenseRepository>();
             services.AddScoped<ISettlementRepository, SettlementRepository>();
+            services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
 
             services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
 
             services.AddScoped<IPasswordHasher, PasswordHasher>();
             services.AddScoped<ITokenProvider, JwtTokenProvider>();
+            services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
 
 
             var jwtOptions = configuration
@@ -51,6 +53,10 @@ namespace ExpenseTracker.Infrastructure
                     "Jwt:SecretKey is missing or shorter than 32 bytes. " +
                     "Set it with 'dotnet user-secrets set \"Jwt:SecretKey\" \"<value>\"' " +
                     "or the Jwt__SecretKey environment variable.");
+
+            if (jwtOptions.ExpirationMinutes <= 0 || jwtOptions.RefreshTokenExpirationDays <= 0)
+                throw new InvalidOperationException(
+                    "Jwt:ExpirationMinutes and Jwt:RefreshTokenExpirationDays must be positive.");
 
             services
                 .AddAuthentication(

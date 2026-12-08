@@ -11,7 +11,7 @@ export const setStoredToken = (token) => {
   else localStorage.removeItem(TOKEN_KEY);
 };
 
-/** Fired when the API answers 401 so the app can sign the user out. */
+/** Fired when the session cannot be renewed so the app can sign the user out. */
 export const AUTH_EXPIRED_EVENT = 'auth:expired';
 
 /** Turns an RFC 7807 problem response into a readable message. */
@@ -26,25 +26,89 @@ function problemToMessage(problem, status) {
   return problem.detail || problem.title || `Request failed (${status})`;
 }
 
-async function apiFetch(endpoint, { method = 'GET', body } = {}) {
-  const token = getStoredToken();
+// The API requires this header on /auth/refresh and /auth/logout. Browsers
+// only send it cross-origin after a CORS preflight, which blocks other sites.
+const CSRF_HEADERS = { 'X-Requested-With': 'XMLHttpRequest' };
 
-  let response;
+// ---------- Token refresh ----------
+//
+// The access token lives ~15 minutes. The refresh token sits in an HttpOnly
+// cookie (JavaScript can't read it) and is sent only to /api/auth/*.
+// When a request gets 401, we call /auth/refresh once, store the new access
+// token and repeat the request. Several requests failing together share one
+// refresh, and a Web Lock keeps two tabs from refreshing at the same time:
+// the server rotates the token on every refresh, so using the old one twice
+// would look like theft and sign the user out everywhere.
+
+let refreshInFlight = null;
+
+function withRefreshLock(task) {
+  if (navigator.locks?.request) return navigator.locks.request('expense-tracker-refresh', task);
+  return task();
+}
+
+async function requestNewAccessToken(failedToken) {
+  return withRefreshLock(async () => {
+    // Another tab may have refreshed while we waited for the lock.
+    const current = getStoredToken();
+    if (current && current !== failedToken) return current;
+
+    const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: CSRF_HEADERS,
+    });
+    if (!response.ok) return null;
+
+    const { accessToken } = await response.json();
+    setStoredToken(accessToken);
+    return accessToken;
+  });
+}
+
+/** Returns a fresh access token, or null if the session is over. */
+export function refreshAccessToken(failedToken) {
+  if (!refreshInFlight) {
+    refreshInFlight = requestNewAccessToken(failedToken)
+      .catch(() => null)
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
+async function send(endpoint, method, body, token, extraHeaders) {
   try {
-    response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    return await fetch(`${API_BASE_URL}${endpoint}`, {
       method,
+      credentials: 'include',
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...extraHeaders,
       },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
     throw new Error(`Cannot reach the server at ${API_BASE_URL}. Is the API running?`);
   }
+}
 
-  if (response.status === 401 && token) {
-    window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+async function apiFetch(endpoint, { method = 'GET', body, headers } = {}) {
+  let token = getStoredToken();
+  let response = await send(endpoint, method, body, token, headers);
+
+  // Expired access token: renew it once and repeat the request. Auth
+  // endpoints are excluded (a 401 from /auth/login means a wrong password).
+  if (response.status === 401 && token && !endpoint.startsWith('/auth/')) {
+    token = await refreshAccessToken(token);
+    if (token) {
+      response = await send(endpoint, method, body, token, headers);
+    }
+    if (!token || response.status === 401) {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
   }
 
   if (!response.ok) {
@@ -70,6 +134,9 @@ export const registerApi = (name, email, password) =>
 
 export const loginApi = (email, password) =>
   apiFetch('/auth/login', { method: 'POST', body: { email, password } });
+
+/** Revokes the refresh token on the server and clears the cookie. */
+export const logoutApi = () => apiFetch('/auth/logout', { method: 'POST', headers: CSRF_HEADERS });
 
 // Users
 export const fetchMeApi = () => apiFetch('/users/me');

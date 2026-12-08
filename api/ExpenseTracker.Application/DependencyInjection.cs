@@ -1,4 +1,7 @@
-﻿using ExpenseTracker.Application.Features.Authentication.Login;
+using ExpenseTracker.Application.Features.Authentication.Common;
+using ExpenseTracker.Application.Features.Authentication.Login;
+using ExpenseTracker.Application.Features.Authentication.Logout;
+using ExpenseTracker.Application.Features.Authentication.Refresh;
 using ExpenseTracker.Application.Features.Authentication.Register;
 using ExpenseTracker.Application.Features.Balances.GetGroupBalances;
 using ExpenseTracker.Application.Features.Expenses.CreateExpense;
@@ -35,6 +38,9 @@ namespace ExpenseTracker.Application
             services.AddScoped<GetGroupSettlementsHandler>();
             services.AddScoped<RegisterHandler>();
             services.AddScoped<LoginHandler>();
+            services.AddScoped<AuthSessionIssuer>();
+            services.AddScoped<RefreshTokenHandler>();
+            services.AddScoped<LogoutHandler>();
             services.AddScoped<RemoveMemberHandler>();
             services.AddScoped<DeleteExpenseHandler>();
             services.AddScoped<GetCurrentUserHandler>();

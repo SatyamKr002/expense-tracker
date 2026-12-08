@@ -18,6 +18,14 @@ Content-Type: application/json
 
 { "email": "alice@example.com", "password": "Password123!" }
 
+### Refresh (uses the et_refresh cookie that Login set; REST clients keep cookies)
+POST {{host}}/api/auth/refresh
+X-Requested-With: XMLHttpRequest
+
+### Logout (revokes the refresh token)
+POST {{host}}/api/auth/logout
+X-Requested-With: XMLHttpRequest
+
 ### Me
 GET {{host}}/api/users/me
 Authorization: Bearer {{token}}

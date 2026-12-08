@@ -1,4 +1,4 @@
-﻿using ExpenseTracker.Application.Common.Exceptions;
+using ExpenseTracker.Application.Common.Exceptions;
 using ExpenseTracker.Domain.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -45,6 +45,14 @@ namespace ExpenseTracker.Api.ExceptionHandling
                         StatusCodes.Status400BadRequest,
                         "Invalid request",
                         ex.Message),
+
+                // Someone else changed the same row first (e.g. two requests
+                // refreshing with one token at the same moment).
+                DbUpdateConcurrencyException =>
+                    CreateProblemDetails(
+                        StatusCodes.Status409Conflict,
+                        "Conflict",
+                        "This record was changed by another request. Please try again."),
 
                 // Unique index violation (e.g. two sign-ups with the same
                 // email at the same moment, or adding a member twice).

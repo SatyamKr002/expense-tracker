@@ -14,6 +14,7 @@ import {
   fetchMyGroupsApi,
   getStoredToken,
   loginApi,
+  logoutApi,
   lookupUserApi,
   registerApi,
   removeGroupMemberApi,
@@ -95,7 +96,7 @@ export function ExpenseProvider({ children }) {
     setIndividualExpenses(readJson(personalKey(user.id), []));
   }, []);
 
-  const logoutUser = useCallback(() => {
+  const clearSession = useCallback(() => {
     setStoredToken(null);
     localStorage.removeItem(USER_KEY);
     setToken(null);
@@ -108,11 +109,23 @@ export function ExpenseProvider({ children }) {
     setActiveTab('groups');
   }, []);
 
-  // Any 401 from the API (expired or invalid token) signs the user out.
+  // Sign out button: revoke the refresh token on the server too, so the
+  // session can't be renewed later. Local sign-out happens even if the
+  // server is unreachable.
+  const logoutUser = useCallback(async () => {
+    try {
+      await logoutApi();
+    } catch {
+      // Ignore: the refresh token will still expire on its own.
+    }
+    clearSession();
+  }, [clearSession]);
+
+  // The session could not be renewed (refresh token expired or revoked).
   useEffect(() => {
-    window.addEventListener(AUTH_EXPIRED_EVENT, logoutUser);
-    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, logoutUser);
-  }, [logoutUser]);
+    window.addEventListener(AUTH_EXPIRED_EVENT, clearSession);
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, clearSession);
+  }, [clearSession]);
 
   const loginUser = async (email, password) => {
     startSession(await loginApi(email, password));
