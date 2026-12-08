@@ -136,6 +136,61 @@ namespace ExpenseTracker.Domain.Services
             return shares;
         }
 
+        /// <summary>
+        /// Splits in proportion to each participant's shares (2 shares pays
+        /// twice as much as 1). Uses the largest-remainder method: everyone
+        /// gets their amount rounded down to the cent, then the leftover cents
+        /// go one each to the largest rounded-off fractions (ties: list order).
+        /// Shares always sum to the total and no one is off by more than 1 cent.
+        /// </summary>
+        public static IReadOnlyList<SplitShare> Shares(
+            decimal amount,
+            IReadOnlyList<(Guid UserId, decimal? Value)> participants)
+        {
+            EnsureAmount(amount);
+
+            if (participants.Count == 0)
+                throw new InvalidSplitException("At least one participant is required.");
+
+            if (participants.Any(x => x.Value is null))
+                throw new InvalidSplitException(
+                    "Shares split requires a number of shares for every participant.");
+
+            if (participants.Any(x => x.Value <= 0))
+                throw new InvalidSplitException("Each participant needs more than zero shares.");
+
+            if (participants.Any(x => x.Value > MaxShares || !Money.HasValidScale(x.Value!.Value)))
+                throw new InvalidSplitException(
+                    $"Shares must be at most {MaxShares} with up to two decimal places.");
+
+            var totalShares = participants.Sum(x => x.Value!.Value);
+            var totalCents = amount * 100m;
+
+            var allocations = participants
+                .Select((p, index) =>
+                {
+                    var exactCents = totalCents * p.Value!.Value / totalShares;
+                    var cents = Math.Floor(exactCents);
+                    return (p.UserId, Index: index, Cents: cents, Remainder: exactCents - cents);
+                })
+                .ToList();
+
+            var leftover = (int)(totalCents - allocations.Sum(x => x.Cents));
+
+            var bonus = allocations
+                .OrderByDescending(x => x.Remainder)
+                .ThenBy(x => x.Index)
+                .Take(leftover)
+                .Select(x => x.Index)
+                .ToHashSet();
+
+            return allocations
+                .Select(x => new SplitShare(x.UserId, (x.Cents + (bonus.Contains(x.Index) ? 1 : 0)) / 100m))
+                .ToList();
+        }
+
+        public const decimal MaxShares = 1000m;
+
         private static void EnsureAmount(decimal amount)
         {
             if (amount <= 0)

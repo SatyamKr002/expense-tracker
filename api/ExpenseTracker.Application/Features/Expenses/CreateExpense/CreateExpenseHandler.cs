@@ -65,6 +65,8 @@ namespace ExpenseTracker.Application.Features.Expenses.CreateExpense
 
                 SplitType.Percentage => SplitCalculator.Percentage(command.Amount, participants),
 
+                SplitType.Shares => SplitCalculator.Shares(command.Amount, participants),
+
                 _ => throw Invalid("splitType", "Unsupported split type.")
             };
 

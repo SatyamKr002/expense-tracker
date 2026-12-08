@@ -49,7 +49,7 @@ Content-Type: application/json
 GET {{host}}/api/groups/{{groupId}}
 Authorization: Bearer {{token}}
 
-### Add expense (splitType: Equal | Exact | Percentage)
+### Add expense (splitType: Equal | Exact | Percentage | Shares; value = amount, % or shares)
 POST {{host}}/api/groups/{{groupId}}/expenses
 Authorization: Bearer {{token}}
 Content-Type: application/json

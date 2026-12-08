@@ -9,7 +9,7 @@ Split shared expenses with friends: create groups, log who paid for what, see wh
 
 - Register / sign in (JWT, passwords hashed with ASP.NET Identity's hasher)
 - Groups: create, add members by email, remove members, leave a group
-- Expenses split **equally**, by **exact amounts**, or by **percentage** (amounts always add up to the cent)
+- Expenses split **equally**, by **exact amounts**, by **percentage**, or by **shares** (e.g. a couple counts as 2 shares, a single person as 1). Amounts always add up to the cent.
 - Per-group balances and a simplified "who pays whom" plan
 - Settle up (validated against what is actually owed), delete expenses
 - Activity feed across all groups
@@ -102,7 +102,7 @@ All endpoints except `/api/auth/*` require `Authorization: Bearer <token>`.
 | GET | `/api/groups/{groupId}` | Group with member names |
 | POST | `/api/groups/{groupId}/members` | Add member (creator only) |
 | DELETE | `/api/groups/{groupId}/members/{userId}` | Remove member (creator) or leave (self); must be settled up |
-| GET / POST | `/api/groups/{groupId}/expenses` | List / add expense (`splitType`: `Equal`, `Exact`, `Percentage`) |
+| GET / POST | `/api/groups/{groupId}/expenses` | List / add expense (`splitType`: `Equal`, `Exact`, `Percentage`, `Shares`; `value` is the amount, percent or number of shares) |
 | GET / DELETE | `/api/expenses/{expenseId}` | Get / delete (payer or group creator) |
 | GET | `/api/groups/{groupId}/balances` | Balances and simplified debts |
 | GET / POST | `/api/groups/{groupId}/settlements` | List / record a payment |
