@@ -1,4 +1,4 @@
-# Expense Tracker — frontend
+# Expense Tracker — web (frontend)
 
 React 19 + Vite. See the [root README](../README.md) for full setup.
 
