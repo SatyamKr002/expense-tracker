@@ -18,13 +18,13 @@ Split shared expenses with friends: create groups, log who paid for what, see wh
 ## Project layout
 
 ```
-ExpenseTracker/                    .NET solution (ExpenseTracker.slnx)
+api/                               .NET solution (ExpenseTracker.slnx)
   ExpenseTracker.Domain/           Entities, business rules, split + balance calculators
   ExpenseTracker.Application/      Use cases (handlers), repository interfaces
   ExpenseTracker.Infrastructure/   EF Core, migrations, repositories, JWT, password hashing
   ExpenseTracker.Api/              Controllers, error handling, startup
   ExpenseTracker.Tests/            xUnit tests for domain rules and handlers
-frontend/                          React + Vite app
+web/                               React + Vite app
 ```
 
 ## Running locally
@@ -38,7 +38,7 @@ frontend/                          React + Vite app
 ### 1. Backend
 
 ```bash
-cd ExpenseTracker
+cd api
 
 # One-time: set the JWT signing key (stored outside the repo in your user profile)
 dotnet user-secrets set "Jwt:SecretKey" "<any random string of 32+ characters>" --project ExpenseTracker.Api
@@ -55,7 +55,7 @@ Swagger UI (development only): `http://localhost:5049/swagger`.
 ### 2. Frontend
 
 ```bash
-cd frontend
+cd web
 npm install
 npm run dev
 ```
@@ -65,8 +65,8 @@ Open `http://localhost:5173`. To use a different API address, copy `.env.example
 ### Tests
 
 ```bash
-cd ExpenseTracker && dotnet test ExpenseTracker.slnx
-cd frontend && npm run lint && npm run build
+cd api && dotnet test ExpenseTracker.slnx
+cd web && npm run lint && npm run build
 ```
 
 ## Configuration
@@ -78,7 +78,7 @@ cd frontend && npm run lint && npm run build
 | `Jwt:ExpirationMinutes` | appsettings | Default 1440 (1 day). The app signs out when a token expires. |
 | `Cors:AllowedOrigins` | appsettings | Frontend origins allowed to call the API. |
 | `Database:MigrateOnStartup` | appsettings | Set `false` if you run migrations separately. |
-| `VITE_API_BASE_URL` | `frontend/.env.local` | Defaults to `http://localhost:5049/api`. |
+| `VITE_API_BASE_URL` | `web/.env.local` | Defaults to `http://localhost:5049/api`. |
 
 ## API overview
 
@@ -98,7 +98,7 @@ All endpoints except `/api/auth/*` require `Authorization: Bearer <token>`.
 | GET | `/api/groups/{groupId}/balances` | Balances and simplified debts |
 | GET / POST | `/api/groups/{groupId}/settlements` | List / record a payment |
 
-Example requests: [`ExpenseTracker.Api/ExpenseTracker.Api.http`](ExpenseTracker/ExpenseTracker.Api/ExpenseTracker.Api.http).
+Example requests: [`ExpenseTracker.Api/ExpenseTracker.Api.http`](api/ExpenseTracker.Api/ExpenseTracker.Api.http).
 
 ## Business rules
 
