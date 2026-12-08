@@ -75,7 +75,10 @@ cd web && npm run lint && npm run build
 |---|---|---|
 | `Jwt:SecretKey` | user-secrets / env `Jwt__SecretKey` | **Required**, 32+ bytes. Never commit it. |
 | `ConnectionStrings:DefaultConnection` | appsettings / user-secrets / env | Defaults to local SQL Server with Windows auth. |
-| `Jwt:ExpirationMinutes` | appsettings | Default 1440 (1 day). The app signs out when a token expires. |
+| `Jwt:ExpirationMinutes` | appsettings | Access token lifetime. Default 15. |
+| `Jwt:RefreshTokenExpirationDays` | appsettings | Refresh token lifetime. Default 7. A user who is away longer must sign in again. |
+| `RefreshCookie:SameSite` | appsettings / env `RefreshCookie__SameSite` | `Strict` (default) when web and API share a site, e.g. both on localhost or `app.example.com` + `api.example.com`. Use `None` when they are on different domains (e.g. Vercel + Render). |
+| `RefreshCookie:Secure` | appsettings | HTTPS-only cookie. `true` by default, `false` in Development for plain HTTP. |
 | `Cors:AllowedOrigins` | appsettings | Frontend origins allowed to call the API. |
 | `Database:MigrateOnStartup` | appsettings | Set `false` if you run migrations separately. |
 | `VITE_API_BASE_URL` | `web/.env.local` | Defaults to `http://localhost:5049/api`. |
@@ -86,7 +89,9 @@ All endpoints except `/api/auth/*` require `Authorization: Bearer <token>`.
 
 | Method | Route | Purpose |
 |---|---|---|
-| POST | `/api/auth/register`, `/api/auth/login` | Returns `{ userId, name, email, accessToken }` |
+| POST | `/api/auth/register`, `/api/auth/login` | Returns `{ userId, name, email, accessToken }` and sets the refresh-token cookie |
+| POST | `/api/auth/refresh` | Exchanges the refresh cookie for a new access token and a new cookie. Needs header `X-Requested-With` |
+| POST | `/api/auth/logout` | Revokes the refresh token and clears the cookie. Needs header `X-Requested-With` |
 | GET | `/api/users/me` | Current user |
 | GET | `/api/users/lookup?email=` | Find a registered user by exact email |
 | GET / POST | `/api/groups` | My groups / create a group |
@@ -99,6 +104,16 @@ All endpoints except `/api/auth/*` require `Authorization: Bearer <token>`.
 | GET / POST | `/api/groups/{groupId}/settlements` | List / record a payment |
 
 Example requests: [`ExpenseTracker.Api/ExpenseTracker.Api.http`](api/ExpenseTracker.Api/ExpenseTracker.Api.http).
+
+## Authentication
+
+- **Access token:** a JWT valid for 15 minutes. The web app keeps it in localStorage and sends it as `Authorization: Bearer`. It cannot be revoked, which is why it is short-lived.
+- **Refresh token:** 64 random bytes in an `HttpOnly` cookie limited to `/api/auth`, so JavaScript can't read it. The database stores only its SHA-256 hash.
+- **Silent refresh:** when a request gets 401, the web app calls `/api/auth/refresh` once and repeats the request. Parallel requests share one refresh, and a Web Lock stops two tabs from refreshing at the same time.
+- **Rotation:** every refresh revokes the old token and issues a new one.
+- **Reuse detection:** if an already-revoked token is presented, it was probably stolen. All of that user's sessions are revoked.
+- **Sign out:** revokes the refresh token on the server.
+- **CSRF:** `/refresh` and `/logout` require an `X-Requested-With` header. Browsers only send custom headers cross-origin after a CORS preflight, which fails for origins not in `Cors:AllowedOrigins`.
 
 ## Business rules
 

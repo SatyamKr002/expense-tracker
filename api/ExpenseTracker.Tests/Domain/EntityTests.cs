@@ -60,4 +60,23 @@ public class EntityTests
         Assert.Equal("bob@example.com", user.Email);
         Assert.Equal("Bob", user.Name);
     }
+
+    [Fact]
+    public void Refresh_token_revocation_keeps_the_first_reason()
+    {
+        var now = DateTime.UtcNow;
+        var token = new RefreshToken(Guid.NewGuid(), "hash", now, now.AddDays(7));
+        var replacement = Guid.NewGuid();
+
+        Assert.True(token.IsActive(now));
+
+        token.Revoke(now, replacement);
+        token.Revoke(now.AddMinutes(1));
+
+        Assert.False(token.IsActive(now));
+        Assert.Equal(now, token.RevokedAt);
+        Assert.Equal(replacement, token.ReplacedByTokenId);
+        Assert.True(token.IsExpired(now.AddDays(7)));
+        Assert.Throws<ArgumentException>(() => new RefreshToken(Guid.NewGuid(), "hash", now, now));
+    }
 }

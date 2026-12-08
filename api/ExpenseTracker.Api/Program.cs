@@ -31,9 +31,14 @@ builder.Services.AddCors(options =>
         policy
             .WithOrigins(allowedOrigins)
             .AllowAnyHeader()
-            .AllowAnyMethod();
+            .AllowAnyMethod()
+            // Lets the browser send and receive the refresh-token cookie.
+            .AllowCredentials();
     });
 });
+
+builder.Services.Configure<RefreshCookieOptions>(
+    builder.Configuration.GetSection(RefreshCookieOptions.SectionName));
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 

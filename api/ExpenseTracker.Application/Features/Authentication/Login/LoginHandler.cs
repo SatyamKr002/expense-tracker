@@ -1,8 +1,6 @@
-﻿using ExpenseTracker.Application.Abstractions.Authentication;
+using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Application.Abstractions.Persistence;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using ExpenseTracker.Application.Features.Authentication.Common;
 
 namespace ExpenseTracker.Application.Features.Authentication.Login
 {
@@ -10,19 +8,22 @@ namespace ExpenseTracker.Application.Features.Authentication.Login
     {
         private readonly IUserRepository _userRepository;
         private readonly IPasswordHasher _passwordHasher;
-        private readonly ITokenProvider _tokenProvider;
+        private readonly AuthSessionIssuer _sessionIssuer;
+        private readonly IUnitOfWork _unitOfWork;
 
         public LoginHandler(
             IUserRepository userRepository,
             IPasswordHasher passwordHasher,
-            ITokenProvider tokenProvider)
+            AuthSessionIssuer sessionIssuer,
+            IUnitOfWork unitOfWork)
         {
             _userRepository = userRepository;
             _passwordHasher = passwordHasher;
-            _tokenProvider = tokenProvider;
+            _sessionIssuer = sessionIssuer;
+            _unitOfWork = unitOfWork;
         }
 
-        public async Task<LoginResult> HandleAsync(
+        public async Task<AuthResult> HandleAsync(
             LoginCommand command,
             CancellationToken cancellationToken = default)
         {
@@ -42,14 +43,14 @@ namespace ExpenseTracker.Application.Features.Authentication.Login
                     "Invalid email or password.");
             }
 
-            var token =
-                _tokenProvider.Create(user);
+            var (result, _) = await _sessionIssuer.IssueAsync(
+                user,
+                DateTime.UtcNow,
+                cancellationToken);
 
-            return new LoginResult(
-                user.Id,
-                user.Name,
-                user.Email,
-                token);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return result;
         }
     }
 }

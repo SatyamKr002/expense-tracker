@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 
@@ -14,6 +14,10 @@ namespace ExpenseTracker.Infrastructure.Authentication
 
         public string SecretKey { get; init; } = string.Empty;
 
-        public int ExpirationMinutes { get; init; }
+        /// <summary>Access token lifetime. Keep it short: an access token cannot be revoked.</summary>
+        public int ExpirationMinutes { get; init; } = 15;
+
+        /// <summary>Refresh token lifetime; the user stays signed in this long without activity.</summary>
+        public int RefreshTokenExpirationDays { get; init; } = 7;
     }
 }

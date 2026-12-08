@@ -1,4 +1,4 @@
-﻿
+
 using ExpenseTracker.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -19,6 +19,7 @@ public class AppDbContext : DbContext, IUnitOfWork
     public DbSet<Expense> Expenses => Set<Expense>();
     public DbSet<ExpenseSplit> ExpenseSplits => Set<ExpenseSplit>();
     public DbSet<Settlement> Settlements => Set<Settlement>();
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
