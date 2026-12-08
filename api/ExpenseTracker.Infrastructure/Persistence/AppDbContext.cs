@@ -20,6 +20,7 @@ public class AppDbContext : DbContext, IUnitOfWork
     public DbSet<ExpenseSplit> ExpenseSplits => Set<ExpenseSplit>();
     public DbSet<Settlement> Settlements => Set<Settlement>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<PersonalExpense> PersonalExpenses => Set<PersonalExpense>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

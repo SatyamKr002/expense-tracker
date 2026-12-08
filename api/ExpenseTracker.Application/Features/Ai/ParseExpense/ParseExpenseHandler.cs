@@ -2,6 +2,7 @@ using ExpenseTracker.Application.Abstractions.Ai;
 using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Application.Abstractions.Persistence;
 using ExpenseTracker.Application.Common.Exceptions;
+using ExpenseTracker.Domain.Common;
 
 namespace ExpenseTracker.Application.Features.Ai.ParseExpense
 {
@@ -30,8 +31,7 @@ namespace ExpenseTracker.Application.Features.Ai.ParseExpense
     {
         public const int MaxTextLength = 500;
 
-        public static readonly IReadOnlyList<string> Categories =
-            ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Other"];
+        public static IReadOnlyList<string> Categories => ExpenseCategories.All;
 
         private readonly IExpenseTextParser _aiParser;
         private readonly IGroupRepository _groupRepository;
@@ -162,10 +162,7 @@ namespace ExpenseTracker.Application.Features.Ai.ParseExpense
         }
 
         private static string? CleanCategory(string? category) =>
-            category is null
-                ? null
-                : Categories.FirstOrDefault(c => c.Equals(category.Trim(), StringComparison.OrdinalIgnoreCase))
-                  ?? "Other";
+            category is null ? null : ExpenseCategories.Normalize(category) ?? ExpenseCategories.Other;
 
         /// <summary>Expenses are in the past: drop dates in the future or over a year ago.</summary>
         private static DateOnly? CleanDate(DateOnly? date, DateOnly today) =>

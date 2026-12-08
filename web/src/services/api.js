@@ -176,6 +176,16 @@ export const fetchGroupSettlementsApi = (groupId) => apiFetch(`/groups/${groupId
 export const createSettlementApi = (groupId, payload) =>
   apiFetch(`/groups/${groupId}/settlements`, { method: 'POST', body: payload });
 
+// Personal expenses (only the signed-in user's)
+export const fetchPersonalExpensesApi = () => apiFetch('/personal-expenses');
+
+/** payload: { description, amount, category, notes?, date?: 'yyyy-MM-dd' } */
+export const createPersonalExpenseApi = (payload) =>
+  apiFetch('/personal-expenses', { method: 'POST', body: payload });
+
+export const deletePersonalExpenseApi = (id) =>
+  apiFetch(`/personal-expenses/${id}`, { method: 'DELETE' });
+
 // AI
 const localToday = () => {
   const d = new Date();

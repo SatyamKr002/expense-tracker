@@ -12,6 +12,7 @@ internal sealed class FakeStore : IUnitOfWork
     public List<Expense> Expenses { get; } = [];
     public List<Settlement> Settlements { get; } = [];
     public List<RefreshToken> RefreshTokens { get; } = [];
+    public List<PersonalExpense> PersonalExpenses { get; } = [];
     public int SaveCount { get; private set; }
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -128,4 +129,24 @@ internal sealed class FakePasswordHasher : IPasswordHasher
 {
     public string Hash(string password) => "pw:" + password;
     public bool Verify(string password, string passwordHash) => passwordHash == "pw:" + password;
+}
+
+internal sealed class FakePersonalExpenseRepository(FakeStore store) : IPersonalExpenseRepository
+{
+    public Task<IReadOnlyList<PersonalExpense>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<PersonalExpense>>(store.PersonalExpenses
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt)
+            .ToList());
+
+    public Task<PersonalExpense?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(store.PersonalExpenses.FirstOrDefault(x => x.Id == id));
+
+    public Task AddAsync(PersonalExpense expense, CancellationToken ct = default)
+    {
+        store.PersonalExpenses.Add(expense);
+        return Task.CompletedTask;
+    }
+
+    public void Remove(PersonalExpense expense) => store.PersonalExpenses.Remove(expense);
 }

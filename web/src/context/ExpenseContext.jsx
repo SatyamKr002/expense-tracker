@@ -5,13 +5,16 @@ import {
   addGroupMemberApi,
   createExpenseApi,
   createGroupApi,
+  createPersonalExpenseApi,
   createSettlementApi,
   deleteExpenseApi,
+  deletePersonalExpenseApi,
   fetchGroupBalancesApi,
   fetchGroupDetailsApi,
   fetchGroupExpensesApi,
   fetchGroupSettlementsApi,
   fetchMyGroupsApi,
+  fetchPersonalExpensesApi,
   getStoredToken,
   loginApi,
   logoutApi,
@@ -32,9 +35,64 @@ const readJson = (key, fallback) => {
   }
 };
 
-// Personal expenses are local to this browser, but kept per account so two
-// people using the same browser don't see each other's entries.
-const personalKey = (userId) => `personal_expenses_${userId}`;
+// Older versions kept personal expenses in this browser only, under these
+// keys. They are moved to the server once (see uploadLegacyPersonalExpenses).
+const legacyPersonalKey = (userId) => `personal_expenses_${userId}`;
+const unsyncedPersonalKey = (userId) => `personal_expenses_unsynced_${userId}`;
+
+// Newest date first; same day: newest entry first.
+const sortPersonal = (list) =>
+  [...list].sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)));
+
+// One upload per user per page load, even though StrictMode runs effects twice.
+const legacyUploads = new Map();
+
+/**
+ * Moves expenses saved in this browser by older versions to the server.
+ * Each entry is removed locally once the server has it. Entries the server
+ * rejects (400) are kept under a separate key, never deleted. A network or
+ * server error stops the upload; the rest are retried next time.
+ * Returns how many entries could not be moved.
+ */
+function uploadLegacyPersonalExpenses(userId) {
+  if (!legacyUploads.has(userId)) {
+    const run = (async () => {
+      const key = legacyPersonalKey(userId);
+      const pending = readJson(key, []);
+      if (!Array.isArray(pending) || pending.length === 0) {
+        localStorage.removeItem(key);
+        return readJson(unsyncedPersonalKey(userId), []).length;
+      }
+
+      const rejected = readJson(unsyncedPersonalKey(userId), []);
+      const left = [...pending];
+      while (left.length > 0) {
+        const item = left[0];
+        try {
+          await createPersonalExpenseApi({
+            description: item.description,
+            amount: Number(item.amount),
+            category: item.category || 'Other',
+            notes: item.notes || null,
+            date: item.date || null,
+          });
+        } catch (err) {
+          if (err.status !== 400) break; // offline or server trouble: retry later
+          rejected.push(item);
+        }
+        left.shift();
+        localStorage.setItem(key, JSON.stringify(left));
+      }
+
+      if (left.length === 0) localStorage.removeItem(key);
+      if (rejected.length > 0) localStorage.setItem(unsyncedPersonalKey(userId), JSON.stringify(rejected));
+      return rejected.length;
+    })().finally(() => legacyUploads.delete(userId));
+
+    legacyUploads.set(userId, run);
+  }
+  return legacyUploads.get(userId);
+}
 
 async function loadGroupBundle(groupId) {
   const [details, expenses, settlements, balances] = await Promise.all([
@@ -56,9 +114,9 @@ export function ExpenseProvider({ children }) {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
 
-  const [individualExpenses, setIndividualExpenses] = useState(() =>
-    currentUser ? readJson(personalKey(currentUser.id), []) : []
-  );
+  const [individualExpenses, setIndividualExpenses] = useState([]);
+  // Old browser-only entries the server refused (kept locally, not lost).
+  const [unsyncedPersonalCount, setUnsyncedPersonalCount] = useState(0);
 
   const [activeTab, setActiveTab] = useState('groups');
   const [selectedGroupId, setSelectedGroupId] = useState(null);
@@ -79,12 +137,6 @@ export function ExpenseProvider({ children }) {
     localStorage.setItem('currency', currency);
   }, [currency]);
 
-  useEffect(() => {
-    if (currentUserId) {
-      localStorage.setItem(personalKey(currentUserId), JSON.stringify(individualExpenses));
-    }
-  }, [individualExpenses, currentUserId]);
-
   // ---------- Session ----------
 
   const startSession = useCallback((result) => {
@@ -93,7 +145,7 @@ export function ExpenseProvider({ children }) {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
     setToken(result.accessToken);
     setCurrentUser(user);
-    setIndividualExpenses(readJson(personalKey(user.id), []));
+    setIndividualExpenses([]);
   }, []);
 
   const clearSession = useCallback(() => {
@@ -104,6 +156,7 @@ export function ExpenseProvider({ children }) {
     setGroups([]);
     setGroupData({});
     setIndividualExpenses([]);
+    setUnsyncedPersonalCount(0);
     setSelectedGroupId(null);
     setActiveModal(null);
     setActiveTab('groups');
@@ -147,8 +200,12 @@ export function ExpenseProvider({ children }) {
     setLoading(true);
     setLoadError('');
     try {
-      const list = await fetchMyGroupsApi();
+      const userId = readJson(USER_KEY, null)?.id;
+      if (userId) setUnsyncedPersonalCount(await uploadLegacyPersonalExpenses(userId));
+
+      const [list, personal] = await Promise.all([fetchMyGroupsApi(), fetchPersonalExpensesApi()]);
       setGroups(list);
+      setIndividualExpenses(sortPersonal(personal));
 
       const entries = await Promise.all(
         list.map(async (g) => [g.id, await loadGroupBundle(g.id)])
@@ -295,16 +352,14 @@ export function ExpenseProvider({ children }) {
     await refreshGroup(groupId);
   };
 
-  const addIndividualExpense = (personalExpense) => {
-    const newExpense = {
-      id: `ie_${Date.now()}`,
-      date: new Date().toISOString().split('T')[0],
-      ...personalExpense,
-    };
-    setIndividualExpenses((prev) => [newExpense, ...prev]);
+  /** payload: { description, amount, category, notes, date } */
+  const addIndividualExpense = async (payload) => {
+    const created = await createPersonalExpenseApi(payload);
+    setIndividualExpenses((prev) => sortPersonal([created, ...prev]));
   };
 
-  const deleteIndividualExpense = (id) => {
+  const deleteIndividualExpense = async (id) => {
+    await deletePersonalExpenseApi(id);
     setIndividualExpenses((prev) => prev.filter((e) => e.id !== id));
   };
 
@@ -346,6 +401,7 @@ export function ExpenseProvider({ children }) {
     individualExpenses,
     addIndividualExpense,
     deleteIndividualExpense,
+    unsyncedPersonalCount,
 
     // ui
     activeTab,
