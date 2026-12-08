@@ -3,7 +3,8 @@ import Header from './Header';
 import BottomNav from './BottomNav';
 
 export default function MobileFrame({ children }) {
-  const { isMobileFrame } = useExpense();
+  const { isMobileFrame, currentUser, token } = useExpense();
+  const signedIn = Boolean(currentUser && token);
 
   return (
     <div className="app-viewport">
@@ -17,7 +18,7 @@ export default function MobileFrame({ children }) {
         <div className="app-body">
           <main className="scrollable-content">{children}</main>
         </div>
-        <BottomNav />
+        {signedIn && <BottomNav />}
       </div>
     </div>
   );

@@ -105,6 +105,11 @@ body {
   overflow-x: hidden;
 }
 
+/* body is a flex container: make the React root fill it, or the frame shrinks to its content */
+#root {
+  width: 100%;
+}
+
 /* App Container & Mobile Frame Styling */
 .app-viewport {
   width: 100%;

@@ -38,7 +38,7 @@ export default function AuthScreen() {
   };
 
   return (
-    <div style={{ padding: '24px 16px', display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center' }}>
+    <div style={{ padding: '24px 0', display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center' }}>
       <div style={{ textAlign: 'center', marginBottom: '28px' }}>
         <div
           style={{
