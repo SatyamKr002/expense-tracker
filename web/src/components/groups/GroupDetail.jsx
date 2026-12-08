@@ -81,16 +81,13 @@ export default function GroupDetail() {
 
   return (
     <div className="group-detail-container">
-      <div
-        className="balance-summary-card"
-        style={{ background: 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)' }}
-      >
+      <div className="balance-summary-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ fontSize: '36px' }}>👥</span>
           <div>
-            <h2 style={{ fontSize: '20px', fontWeight: 800 }}>{group.name}</h2>
-            <div style={{ fontSize: '12px', opacity: 0.9 }}>
-              {group.members.length} members • {settlements.length} settlements
+            <h2 style={{ fontSize: '20px', fontWeight: 700 }}>{group.name}</h2>
+            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
+              {group.members.length} {group.members.length === 1 ? 'member' : 'members'} • {settlements.length}{' '}
+              {settlements.length === 1 ? 'settlement' : 'settlements'}
             </div>
           </div>
         </div>
@@ -102,8 +99,8 @@ export default function GroupDetail() {
           </div>
           <div className="summary-grid-item">
             <span>Your net balance</span>
-            <strong>
-              {myBalance >= 0 ? '+' : '-'}
+            <strong style={{ color: myBalance < 0 ? 'var(--danger)' : 'var(--text-primary)' }}>
+              {myBalance > 0 ? '+' : myBalance < 0 ? '−' : ''}
               {formatMoney(currency, myBalance)}
             </strong>
           </div>
@@ -112,19 +109,14 @@ export default function GroupDetail() {
         <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
           <button
             className="btn btn-primary"
-            style={{
-              flex: 1,
-              backgroundColor: 'rgba(255,255,255,0.2)',
-              backdropFilter: 'blur(10px)',
-              border: '1px solid rgba(255,255,255,0.3)',
-            }}
+            style={{ flex: 1 }}
             onClick={() => openModal('addExpense', { groupId: group.id })}
           >
             <Plus size={16} /> Add Expense
           </button>
           <button
-            className="btn btn-primary"
-            style={{ flex: 1, backgroundColor: '#10b981', border: 'none' }}
+            className="btn btn-secondary"
+            style={{ flex: 1 }}
             onClick={() => openModal('settleUp', { groupId: group.id })}
             disabled={debts.length === 0}
             title={debts.length === 0 ? 'Everyone is settled up' : undefined}
@@ -182,12 +174,14 @@ export default function GroupDetail() {
 
                   <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '10px' }}>
                     {isPayer ? (
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--success)' }}>
-                        you lent {formatMoney(currency, exp.amount - (mySplit?.amount || 0))}
+                      <div className="amount-stack">
+                        <span className="amount">+{formatMoney(currency, exp.amount - (mySplit?.amount || 0))}</span>
+                        <span className="amount-label">you lent</span>
                       </div>
                     ) : mySplit ? (
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--danger)' }}>
-                        you owe {formatMoney(currency, mySplit.amount)}
+                      <div className="amount-stack owe">
+                        <span className="amount">−{formatMoney(currency, mySplit.amount)}</span>
+                        <span className="amount-label">you owe</span>
                       </div>
                     ) : (
                       <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>not involved</div>
@@ -200,7 +194,7 @@ export default function GroupDetail() {
                         disabled={busy}
                         title="Delete expense"
                       >
-                        <Trash2 size={14} color="var(--danger)" />
+                        <Trash2 size={14} color="var(--text-secondary)" />
                       </button>
                     )}
                   </div>
@@ -226,15 +220,17 @@ export default function GroupDetail() {
                 </div>
                 <div className="group-balance">
                   {bal > 0 ? (
-                    <span style={{ fontWeight: 700, color: 'var(--success)' }}>
-                      gets back {formatMoney(currency, bal)}
-                    </span>
+                    <div className="amount-stack">
+                      <span className="amount">+{formatMoney(currency, bal)}</span>
+                      <span className="amount-label">gets back</span>
+                    </div>
                   ) : bal < 0 ? (
-                    <span style={{ fontWeight: 700, color: 'var(--danger)' }}>
-                      owes {formatMoney(currency, bal)}
-                    </span>
+                    <div className="amount-stack owe">
+                      <span className="amount">−{formatMoney(currency, bal)}</span>
+                      <span className="amount-label">owes</span>
+                    </div>
                   ) : (
-                    <span style={{ fontWeight: 600, color: 'var(--text-muted)' }}>Settled up</span>
+                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Settled up</span>
                   )}
                 </div>
               </div>
@@ -319,7 +315,7 @@ export default function GroupDetail() {
                 <div className="group-info">
                   <div className="group-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     {member.name} {isSelf && '(You)'}
-                    {isOwner && <Crown size={14} color="#f59e0b" aria-label="Group creator" />}
+                    {isOwner && <Crown size={14} color="var(--text-secondary)" aria-label="Group creator" />}
                   </div>
                   <div className="group-meta">
                     {member.email} • joined {new Date(member.joinedAt).toLocaleDateString()}
@@ -332,7 +328,7 @@ export default function GroupDetail() {
                     disabled={busy}
                     title={isSelf ? 'Leave group' : 'Remove member'}
                   >
-                    {isSelf ? <LogOut size={16} color="var(--danger)" /> : <Trash2 size={16} color="var(--danger)" />}
+                    {isSelf ? <LogOut size={16} color="var(--text-secondary)" /> : <Trash2 size={16} color="var(--text-secondary)" />}
                   </button>
                 )}
               </div>

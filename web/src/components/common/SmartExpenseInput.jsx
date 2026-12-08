@@ -82,7 +82,7 @@ export default function SmartExpenseInput({ groupId = null, onParsed, placeholde
     recognition.start();
   };
 
-  const colors = { ok: 'var(--success)', warn: 'var(--warning, #d97706)', error: 'var(--danger)' };
+  const colors = { ok: 'var(--text-secondary)', warn: 'var(--warning)', error: 'var(--danger)' };
 
   return (
     <div
@@ -139,7 +139,7 @@ export default function SmartExpenseInput({ groupId = null, onParsed, placeholde
         )}
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn btn-secondary"
           onClick={() => parse(text)}
           disabled={busy || !text.trim()}
           style={{ padding: '0 12px' }}

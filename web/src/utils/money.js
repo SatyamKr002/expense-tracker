@@ -1,9 +1,13 @@
-/** Formats an amount with the chosen currency symbol and 2 decimals where needed. */
+/**
+ * Formats an amount with the currency symbol: whole amounts without
+ * decimals (₹1,200), anything else with both (₹1,162.50, never ₹1,162.5).
+ */
 export function formatMoney(currency, amount) {
-  const value = Number(amount) || 0;
-  return `${currency}${Math.abs(value).toLocaleString(undefined, {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
+  const value = Math.abs(Number(amount) || 0);
+  const decimals = Number.isInteger(Math.round(value * 100) / 100) ? 0 : 2;
+  return `${currency}${value.toLocaleString(undefined, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
   })}`;
 }
 

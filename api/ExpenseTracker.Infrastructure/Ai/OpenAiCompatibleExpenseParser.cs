@@ -67,9 +67,14 @@ namespace ExpenseTracker.Infrastructure.Ai
 
                 if (!response.IsSuccessStatusCode)
                 {
+                    // The provider's error text says what is wrong (unknown
+                    // model, bad key, quota). It never contains our key.
+                    var error = await response.Content.ReadAsStringAsync(timeout.Token);
                     _logger.LogWarning(
-                        "AI provider returned {StatusCode}; using the rule-based parser.",
-                        (int)response.StatusCode);
+                        "AI provider returned {StatusCode} for model {Model}: {Error}. Using the rule-based parser.",
+                        (int)response.StatusCode,
+                        _options.Model,
+                        error.Length > 300 ? error[..300] : error);
                     return null;
                 }
 

@@ -26,11 +26,7 @@ export default function DebtSimplifier() {
       <div
         key={`${debt.groupId}-${debt.from}-${debt.to}`}
         className="group-card"
-        style={{
-          justifyContent: 'space-between',
-          borderColor: isUserDebtor ? 'var(--danger-border)' : isUserCreditor ? 'var(--success-border)' : 'var(--border-color)',
-          backgroundColor: isUserDebtor ? 'var(--danger-light)' : isUserCreditor ? 'var(--success-light)' : 'var(--bg-card)',
-        }}
+        style={{ justifyContent: 'space-between' }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1 }}>
           <div className="avatar">{debtor.name.charAt(0).toUpperCase()}</div>
@@ -45,15 +41,17 @@ export default function DebtSimplifier() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
           <div
             style={{
-              fontSize: '16px',
-              fontWeight: 800,
-              color: isUserDebtor ? 'var(--danger)' : isUserCreditor ? 'var(--success)' : 'var(--text-primary)',
+              fontSize: '15px',
+              fontWeight: 600,
+              fontVariantNumeric: 'tabular-nums',
+              color: isUserDebtor ? 'var(--danger)' : 'var(--text-primary)',
             }}
           >
+            {isUserDebtor ? '−' : isUserCreditor ? '+' : ''}
             {formatMoney(currency, debt.amount)}
           </div>
           <button
-            className="btn btn-primary"
+            className={isUserDebtor ? 'btn btn-primary' : 'btn btn-secondary'}
             style={{ padding: '6px 12px', fontSize: '12px' }}
             onClick={() =>
               openModal('settleUp', {
@@ -73,17 +71,17 @@ export default function DebtSimplifier() {
 
   return (
     <div className="debt-simplifier-container">
-      <div className="balance-summary-card" style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}>
+      <div className="balance-summary-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Scale size={28} />
+          <Scale size={24} color="var(--text-secondary)" />
           <div>
-            <h2 style={{ fontSize: '18px', fontWeight: 800 }}>Balances</h2>
-            <p style={{ fontSize: '12px', opacity: 0.9 }}>Fewest payments needed to settle every group</p>
+            <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Balances</h2>
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Fewest payments needed to settle every group</p>
           </div>
         </div>
         <div style={{ marginTop: '16px' }}>
-          <span style={{ fontSize: '12px', opacity: 0.85 }}>Your net across all groups</span>
-          <div style={{ fontSize: '26px', fontWeight: 800 }}>
+          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Your net across all groups</span>
+          <div style={{ fontSize: '24px', fontWeight: 700, color: myNet < 0 ? 'var(--danger)' : 'var(--text-primary)' }}>
             {myNet > 0 ? 'You are owed ' : myNet < 0 ? 'You owe ' : 'All settled '}
             {myNet !== 0 && formatMoney(currency, myNet)}
           </div>
@@ -92,7 +90,7 @@ export default function DebtSimplifier() {
 
       {debts.length === 0 ? (
         <div className="empty-state">
-          <CheckCircle size={48} color="var(--success)" />
+          <CheckCircle size={48} color="var(--text-secondary)" />
           <h3>All debts are settled!</h3>
           <p style={{ fontSize: '13px', marginTop: '4px' }}>No one owes anyone anything in your groups.</p>
         </div>

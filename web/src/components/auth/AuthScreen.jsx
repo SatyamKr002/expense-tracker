@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useExpense } from '../../context/useExpense';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Wallet } from 'lucide-react';
 import ErrorBanner from '../common/ErrorBanner';
 
 export default function AuthScreen() {
@@ -44,19 +44,18 @@ export default function AuthScreen() {
           style={{
             width: '64px',
             height: '64px',
-            borderRadius: '20px',
-            background: 'var(--primary-gradient)',
-            color: 'white',
+            borderRadius: '16px',
+            background: 'var(--primary)',
+            color: 'var(--text-inverse)',
             display: 'inline-flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: 'var(--shadow-glow)',
             marginBottom: '14px',
           }}
         >
-          <Sparkles size={32} />
+          <Wallet size={30} />
         </div>
-        <h2 style={{ fontSize: '22px', fontWeight: 800 }}>Expense Tracker</h2>
+        <h2 style={{ fontSize: '22px', fontWeight: 700 }}>Expense Tracker</h2>
         <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
           Split group expenses and settle up with friends
         </p>

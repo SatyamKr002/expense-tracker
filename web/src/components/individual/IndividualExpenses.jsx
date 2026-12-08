@@ -98,18 +98,18 @@ export default function IndividualExpenses() {
   return (
     <div className="individual-expenses-container">
       {/* Monthly Budget Summary Banner */}
-      <div className="balance-summary-card" style={{ background: 'linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%)' }}>
+      <div className="balance-summary-card">
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Wallet size={28} />
+          <Wallet size={24} color="var(--text-secondary)" />
           <div>
-            <h2 style={{ fontSize: '18px', fontWeight: 800 }}>Personal Expenses</h2>
-            <p style={{ fontSize: '12px', opacity: 0.9 }}>Saved to your account, on every device</p>
+            <h2 style={{ fontSize: '18px', fontWeight: 700 }}>Personal Expenses</h2>
+            <p style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Saved to your account, on every device</p>
           </div>
         </div>
 
         <div style={{ marginTop: '16px' }}>
-          <span style={{ fontSize: '12px', opacity: 0.85 }}>Total Personal Outflow</span>
-          <div style={{ fontSize: '28px', fontWeight: 800, marginTop: '2px' }}>
+          <span style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>Total spent</span>
+          <div style={{ fontSize: '28px', fontWeight: 700, marginTop: '2px', fontVariantNumeric: 'tabular-nums' }}>
             {formatMoney(currency, totalIndividualSpend)}
           </div>
         </div>
@@ -248,7 +248,7 @@ export default function IndividualExpenses() {
               </div>
 
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '15px', fontWeight: 800, color: 'var(--text-primary)' }}>
+                <span style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {formatMoney(currency, exp.amount)}
                 </span>
                 <button
@@ -258,7 +258,7 @@ export default function IndividualExpenses() {
                   disabled={deletingId === exp.id}
                   title="Delete Expense"
                 >
-                  <Trash2 size={14} color="var(--danger)" />
+                  <Trash2 size={14} color="var(--text-secondary)" />
                 </button>
               </div>
             </div>
