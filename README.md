@@ -13,7 +13,7 @@ Split shared expenses with friends: create groups, log who paid for what, see wh
 - Per-group balances and a simplified "who pays whom" plan
 - Settle up (validated against what is actually owed), delete expenses
 - Activity feed across all groups
-- Personal (non-shared) expenses, stored in the browser
+- Personal (non-shared) expenses with categories, notes and dates, saved to your account and visible on every device. Entries saved in the browser by older versions are uploaded automatically on the next sign-in.
 - **AI quick add:** say or type "Spent 450 on pizza at Dominos yesterday" or "Bob paid 1200 for dinner, split with Carol". Amount, description, merchant, category, date, payer and people are filled in for you to check. Works in English, Hindi and Hinglish.
 
 ## Project layout
@@ -106,6 +106,8 @@ All endpoints except `/api/auth/*` require `Authorization: Bearer <token>`.
 | GET / DELETE | `/api/expenses/{expenseId}` | Get / delete (payer or group creator) |
 | GET | `/api/groups/{groupId}/balances` | Balances and simplified debts |
 | GET / POST | `/api/groups/{groupId}/settlements` | List / record a payment |
+| GET / POST | `/api/personal-expenses` | Your personal expenses (newest first) / add one: `{ description, amount, category, notes?, date? }` |
+| DELETE | `/api/personal-expenses/{id}` | Delete one of your own (anyone else's answers 404) |
 
 Example requests: [`ExpenseTracker.Api/ExpenseTracker.Api.http`](api/ExpenseTracker.Api/ExpenseTracker.Api.http).
 

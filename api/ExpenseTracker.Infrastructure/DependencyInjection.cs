@@ -33,6 +33,7 @@ namespace ExpenseTracker.Infrastructure
             services.AddScoped<IExpenseRepository, ExpenseRepository>();
             services.AddScoped<ISettlementRepository, SettlementRepository>();
             services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+            services.AddScoped<IPersonalExpenseRepository, PersonalExpenseRepository>();
 
             services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
 

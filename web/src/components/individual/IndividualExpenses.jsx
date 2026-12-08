@@ -3,6 +3,7 @@ import { useExpense } from '../../context/useExpense';
 import { Plus, Wallet, Trash2, PieChart } from 'lucide-react';
 import { formatMoney, parseMoney } from '../../utils/money';
 import SmartExpenseInput from '../common/SmartExpenseInput';
+import ErrorBanner from '../common/ErrorBanner';
 
 const todayLocal = () => {
   const d = new Date();
@@ -14,6 +15,7 @@ export default function IndividualExpenses() {
     individualExpenses,
     addIndividualExpense,
     deleteIndividualExpense,
+    unsyncedPersonalCount,
     currency,
   } = useExpense();
 
@@ -23,26 +25,49 @@ export default function IndividualExpenses() {
   const [notes, setNotes] = useState('');
   const [date, setDate] = useState(todayLocal);
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('All');
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
 
   const categories = ['Food', 'Transport', 'Shopping', 'Bills', 'Entertainment', 'Other'];
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     const value = parseMoney(amount);
-    if (!description.trim() || value === null) return;
+    if (!description.trim()) return setError('Please enter a description.');
+    if (value === null) return setError('Enter a positive amount with at most 2 decimal places.');
 
-    addIndividualExpense({
-      description,
-      amount: value,
-      category,
-      notes,
-      date: date || todayLocal(),
-    });
+    setSaving(true);
+    try {
+      await addIndividualExpense({
+        description: description.trim(),
+        amount: value,
+        category,
+        notes: notes.trim() || null,
+        date: date || todayLocal(),
+      });
+      setDescription('');
+      setAmount('');
+      setNotes('');
+      setDate(todayLocal());
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
 
-    setDescription('');
-    setAmount('');
-    setNotes('');
-    setDate(todayLocal());
+  const handleDelete = async (id) => {
+    setError('');
+    setDeletingId(id);
+    try {
+      await deleteIndividualExpense(id);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   // Fill the form from what the user said or typed; returns false if nothing useful came back.
@@ -78,7 +103,7 @@ export default function IndividualExpenses() {
           <Wallet size={28} />
           <div>
             <h2 style={{ fontSize: '18px', fontWeight: 800 }}>Personal Expenses</h2>
-            <p style={{ fontSize: '12px', opacity: 0.9 }}>Stored on this device only</p>
+            <p style={{ fontSize: '12px', opacity: 0.9 }}>Saved to your account, on every device</p>
           </div>
         </div>
 
@@ -152,10 +177,19 @@ export default function IndividualExpenses() {
             style={{ marginBottom: '10px' }}
           />
 
-          <button type="submit" className="btn btn-primary btn-block">
-            Save Personal Expense
+          <ErrorBanner message={error} />
+
+          <button type="submit" className="btn btn-primary btn-block" disabled={saving}>
+            {saving ? 'Saving…' : 'Save Personal Expense'}
           </button>
         </form>
+
+        {unsyncedPersonalCount > 0 && (
+          <p role="status" style={{ fontSize: '12px', color: 'var(--warning)', marginTop: '10px' }}>
+            {unsyncedPersonalCount} older {unsyncedPersonalCount === 1 ? 'entry' : 'entries'} saved in this browser
+            could not be moved to your account (invalid data). They are kept in this browser.
+          </p>
+        )}
       </div>
 
       {/* Category Breakdown Chips */}
@@ -220,7 +254,8 @@ export default function IndividualExpenses() {
                 <button
                   className="icon-btn"
                   style={{ width: '28px', height: '28px' }}
-                  onClick={() => deleteIndividualExpense(exp.id)}
+                  onClick={() => handleDelete(exp.id)}
+                  disabled={deletingId === exp.id}
                   title="Delete Expense"
                 >
                   <Trash2 size={14} color="var(--danger)" />

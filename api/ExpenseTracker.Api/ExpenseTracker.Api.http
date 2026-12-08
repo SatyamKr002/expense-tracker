@@ -72,3 +72,14 @@ Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "text": "Spent 450 on pizza at Dominos yesterday", "groupId": null, "today": "2026-12-08" }
+
+### My personal expenses
+GET {{host}}/api/personal-expenses
+Authorization: Bearer {{token}}
+
+### Add a personal expense (category: Food | Transport | Shopping | Bills | Entertainment | Other)
+POST {{host}}/api/personal-expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "description": "Petrol", "amount": 500, "category": "Transport", "notes": "HP pump", "date": "2026-12-07" }
