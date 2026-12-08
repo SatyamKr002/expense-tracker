@@ -21,56 +21,42 @@ export default function Header() {
 
   const currencies = ['₹', '$', '€', '£'];
 
-  const getHeaderTitle = () => {
-    if (activeGroup) return activeGroup.name;
-    switch (activeTab) {
-      case 'groups':
-        return 'Group Expenses';
-      case 'friends':
-        return 'Balances & Debts';
-      case 'individual':
-        return 'Personal Budget';
-      case 'activity':
-        return 'Activity History';
-      default:
-        return 'Expense Tracker';
-    }
+  const firstName = currentUser?.name?.trim().split(/\s+/)[0] || 'there';
+
+  const TITLES = {
+    groups: 'Your groups',
+    friends: 'Balances',
+    individual: 'Personal',
+    activity: 'Activity',
   };
 
   return (
     <header className="app-header">
       <div className="header-user">
-        {selectedGroupId ? (
-          <button
-            className="icon-btn"
-            onClick={() => setSelectedGroupId(null)}
-            title="Back to Groups"
-          >
+        {activeGroup ? (
+          // The group's name is the heading of the card below, so the header only goes back
+          <button className="icon-btn" onClick={() => setSelectedGroupId(null)} aria-label="Back to groups" title="Back to groups">
             <ChevronLeft size={20} />
           </button>
         ) : currentUser ? (
-          <div className="avatar" title={currentUser.name}>
-            {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : '⚡'}
-          </div>
+          <>
+            <div className="avatar" aria-hidden="true">
+              {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : '?'}
+            </div>
+            <div className="header-title-area">
+              <span>Hi, {firstName}</span>
+              <h1>{TITLES[activeTab] ?? 'Expense Tracker'}</h1>
+            </div>
+          </>
         ) : null}
-
-        <div className="header-title-area">
-          <h1>{getHeaderTitle()}</h1>
-          <span>
-            {activeGroup
-              ? `${activeGroup.members?.length || 1} members`
-              : currentUser
-              ? `Logged in as ${currentUser.name}`
-              : 'Sign in to sync'}
-          </span>
-        </div>
       </div>
 
       <div className="header-actions">
         {/* Currency Switcher */}
+        {currentUser && (
         <select
-          className="form-select"
-          style={{ padding: '4px 8px', fontSize: '13px', width: 'auto', borderRadius: '20px' }}
+          className="form-select select-compact"
+          aria-label="Currency"
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
         >
@@ -80,12 +66,14 @@ export default function Header() {
             </option>
           ))}
         </select>
+        )}
 
         {/* Theme Switcher */}
         <button
           className="icon-btn"
           onClick={toggleTheme}
-          title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
         >
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
         </button>
@@ -94,15 +82,16 @@ export default function Header() {
         <button
           className="icon-btn"
           onClick={() => setIsMobileFrame(!isMobileFrame)}
-          title={isMobileFrame ? 'Expand Layout' : 'Mobile Frame View'}
+          title={isMobileFrame ? 'Expand layout' : 'Phone frame view'}
+          aria-label={isMobileFrame ? 'Expand layout' : 'Phone frame view'}
         >
           {isMobileFrame ? <Maximize2 size={18} /> : <Minimize2 size={18} />}
         </button>
 
         {/* Logout */}
         {currentUser && (
-          <button className="icon-btn" onClick={logoutUser} title="Sign Out">
-            <LogOut size={18} color="var(--text-secondary)" />
+          <button className="icon-btn" onClick={logoutUser} title="Sign out" aria-label="Sign out">
+            <LogOut size={18} />
           </button>
         )}
       </div>

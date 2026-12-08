@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Plus, HandCoins, Receipt, Trash2, UserCheck, UserPlus, LogOut, Crown } from 'lucide-react';
+import { Plus, Receipt, Trash2, UserCheck, UserPlus, LogOut, Crown } from 'lucide-react';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney } from '../../utils/money';
+import { tileClass } from '../../utils/tiles';
 import ErrorBanner from '../common/ErrorBanner';
 
 const TABS = [
@@ -17,7 +18,6 @@ export default function GroupDetail() {
     getGroupById,
     getUserById,
     getGroupExpenses,
-    getGroupSettlements,
     getGroupBalances,
     getGroupDebts,
     currency,
@@ -38,7 +38,6 @@ export default function GroupDetail() {
 
   const isCreator = group.createdByUserId === currentUserId;
   const expenses = getGroupExpenses(group.id);
-  const settlements = getGroupSettlements(group.id);
   const balances = getGroupBalances(group.id);
   const debts = getGroupDebts(group.id);
   const myBalance = balances[currentUserId] || 0;
@@ -82,60 +81,55 @@ export default function GroupDetail() {
   return (
     <div className="group-detail-container">
       <div className="balance-summary-card">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <div>
-            <h2 style={{ fontSize: '20px', fontWeight: 700 }}>{group.name}</h2>
-            <div style={{ fontSize: '12px', color: 'var(--text-secondary)' }}>
-              {group.members.length} {group.members.length === 1 ? 'member' : 'members'} • {settlements.length}{' '}
-              {settlements.length === 1 ? 'settlement' : 'settlements'}
-            </div>
+        <div className="hero-group">
+          <div className="avatar-stack" aria-hidden="true">
+            {group.members.slice(0, 4).map((m) => (
+              <div key={m.userId} className={`avatar ${tileClass(m.userId)}`}>
+                {m.name.charAt(0).toUpperCase()}
+              </div>
+            ))}
+          </div>
+          <div style={{ minWidth: 0 }}>
+            <h1 style={{ fontSize: '18px', fontWeight: 800 }}>{group.name}</h1>
+            <p>
+              {group.members.length} {group.members.length === 1 ? 'person' : 'people'} ·{' '}
+              {formatMoney(currency, totalGroupSpend)} spent
+            </p>
           </div>
         </div>
 
-        <div className="summary-grid" style={{ marginTop: '16px' }}>
-          <div className="summary-grid-item">
-            <span>Total group spend</span>
-            <strong>{formatMoney(currency, totalGroupSpend)}</strong>
-          </div>
-          <div className="summary-grid-item">
-            <span>Your net balance</span>
-            <strong style={{ color: myBalance < 0 ? 'var(--danger)' : 'var(--text-primary)' }}>
-              {myBalance > 0 ? '+' : myBalance < 0 ? '−' : ''}
-              {formatMoney(currency, myBalance)}
-            </strong>
-          </div>
+        <div className="summary-label">
+          {myBalance > 0.004 ? "You're owed" : myBalance < -0.004 ? 'You owe' : "You're settled up"}
         </div>
+        <div className={`summary-amount ${myBalance < -0.004 ? 'owe' : ''}`}>{formatMoney(currency, myBalance)}</div>
 
-        <div style={{ display: 'flex', gap: '10px', marginTop: '16px' }}>
-          <button
-            className="btn btn-primary"
-            style={{ flex: 1 }}
-            onClick={() => openModal('addExpense', { groupId: group.id })}
-          >
-            <Plus size={16} /> Add Expense
+        <div className="hero-actions">
+          <button className="btn btn-primary" onClick={() => openModal('addExpense', { groupId: group.id })}>
+            <Plus size={16} /> Add expense
           </button>
           <button
             className="btn btn-secondary"
-            style={{ flex: 1 }}
             onClick={() => openModal('settleUp', { groupId: group.id })}
             disabled={debts.length === 0}
             title={debts.length === 0 ? 'Everyone is settled up' : undefined}
           >
-            <HandCoins size={16} /> Settle Up
+            Settle up
           </button>
         </div>
       </div>
 
       <ErrorBanner message={error} />
 
-      <div style={{ display: 'flex', gap: '8px', marginBottom: '16px', overflowX: 'auto' }}>
+      <div className="seg" role="tablist" aria-label="Group sections">
         {TABS.map(([key, label]) => (
           <button
             key={key}
-            className={`category-pill ${activeSubTab === key ? 'active' : ''}`}
+            role="tab"
+            aria-selected={activeSubTab === key}
+            className={activeSubTab === key ? 'active' : ''}
             onClick={() => setActiveSubTab(key)}
           >
-            {key === 'expenses' ? `${label} (${expenses.length})` : label}
+            {label}
           </button>
         ))}
       </div>
@@ -158,21 +152,19 @@ export default function GroupDetail() {
               const canDelete = isPayer || isCreator;
 
               return (
-                <div key={exp.id} className="group-card" style={{ justifyContent: 'space-between' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div className="group-icon" style={{ width: '42px', height: '42px', fontSize: '18px' }}>
-                      🧾
-                    </div>
-                    <div>
-                      <div className="group-name" style={{ fontSize: '14px' }}>{exp.description}</div>
-                      <div className="group-meta">
-                        {isPayer ? 'You' : payer.name} paid {formatMoney(currency, exp.amount)} •{' '}
-                        {exp.splitType} • {new Date(exp.createdAt).toLocaleDateString()}
-                      </div>
+                <div key={exp.id} className="group-card">
+                  <div className="group-icon">
+                    <Receipt size={20} />
+                  </div>
+                  <div className="group-info">
+                    <div className="group-name">{exp.description}</div>
+                    <div className="group-meta">
+                      {isPayer ? 'You' : payer.name} paid {formatMoney(currency, exp.amount)} ·{' '}
+                      {new Date(exp.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}
                     </div>
                   </div>
 
-                  <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     {isPayer ? (
                       <div className="amount-stack">
                         <span className="amount">+{formatMoney(currency, exp.amount - (mySplit?.amount || 0))}</span>
@@ -184,15 +176,15 @@ export default function GroupDetail() {
                         <span className="amount-label">you owe</span>
                       </div>
                     ) : (
-                      <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>not involved</div>
+                      <div className="balance-tag">not involved</div>
                     )}
                     {canDelete && (
                       <button
-                        className="icon-btn"
-                        style={{ width: '28px', height: '28px' }}
+                        className="icon-btn sm"
                         onClick={() => handleDeleteExpense(exp)}
                         disabled={busy}
                         title="Delete expense"
+                        aria-label={`Delete ${exp.description}`}
                       >
                         <Trash2 size={14} color="var(--text-secondary)" />
                       </button>
@@ -211,7 +203,7 @@ export default function GroupDetail() {
             const bal = balances[member.userId] || 0;
             return (
               <div key={member.userId} className="group-card">
-                <div className="avatar">{member.name.charAt(0).toUpperCase()}</div>
+                <div className={`avatar ${tileClass(member.userId)}`}>{member.name.charAt(0).toUpperCase()}</div>
                 <div className="group-info">
                   <div className="group-name">
                     {member.name} {member.userId === currentUserId && '(You)'}
@@ -254,7 +246,7 @@ export default function GroupDetail() {
               return (
                 <div key={`${d.from}-${d.to}`} className="group-card" style={{ justifyContent: 'space-between' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div className="avatar sm">{debtor.name.charAt(0).toUpperCase()}</div>
+                    <div className={`avatar sm ${tileClass(d.from)}`}>{debtor.name.charAt(0).toUpperCase()}</div>
                     <div style={{ fontSize: '13px', fontWeight: 600 }}>
                       {d.from === currentUserId ? 'You' : debtor.name} pay
                       {d.from === currentUserId ? '' : 's'}{' '}
@@ -262,12 +254,11 @@ export default function GroupDetail() {
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <strong style={{ fontSize: '15px', color: 'var(--primary)' }}>
+                    <strong style={{ fontSize: '15px', fontWeight: 800, color: d.from === currentUserId ? 'var(--danger)' : 'var(--text-primary)' }}>
                       {formatMoney(currency, d.amount)}
                     </strong>
                     <button
-                      className="btn btn-secondary"
-                      style={{ padding: '4px 8px', fontSize: '11px' }}
+                      className={`btn sm ${d.from === currentUserId ? 'btn-primary' : 'btn-secondary'}`}
                       onClick={() =>
                         openModal('settleUp', {
                           groupId: group.id,
@@ -298,7 +289,7 @@ export default function GroupDetail() {
                 value={newMemberEmail}
                 onChange={(e) => setNewMemberEmail(e.target.value)}
               />
-              <button type="submit" className="btn btn-primary" disabled={busy}>
+              <button type="submit" className="btn btn-primary" disabled={busy} aria-label="Add member" style={{ padding: '0 16px' }}>
                 <UserPlus size={16} />
               </button>
             </form>
@@ -311,7 +302,7 @@ export default function GroupDetail() {
 
             return (
               <div key={member.userId} className="group-card">
-                <div className="avatar">{member.name.charAt(0).toUpperCase()}</div>
+                <div className={`avatar ${tileClass(member.userId)}`}>{member.name.charAt(0).toUpperCase()}</div>
                 <div className="group-info">
                   <div className="group-name" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                     {member.name} {isSelf && '(You)'}
@@ -323,7 +314,8 @@ export default function GroupDetail() {
                 </div>
                 {canRemove && (
                   <button
-                    className="icon-btn"
+                    className="icon-btn sm"
+                    aria-label={isSelf ? 'Leave group' : `Remove ${member.name}`}
                     onClick={() => handleRemoveMember(member)}
                     disabled={busy}
                     title={isSelf ? 'Leave group' : 'Remove member'}
@@ -335,7 +327,7 @@ export default function GroupDetail() {
             );
           })}
 
-          <p style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '8px' }}>
+          <p style={{ fontSize: '12px', color: 'var(--text-secondary)', margin: '8px 4px 0' }}>
             Members must be settled up before they can leave or be removed.
             {!isCreator && ' Only the group creator can add or remove other members.'}
           </p>

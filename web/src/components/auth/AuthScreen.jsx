@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useExpense } from '../../context/useExpense';
-import { ArrowRight, Wallet } from 'lucide-react';
+import { ArrowRight, Plus } from 'lucide-react';
 import ErrorBanner from '../common/ErrorBanner';
 
 export default function AuthScreen() {
@@ -38,54 +38,58 @@ export default function AuthScreen() {
   };
 
   return (
-    <div style={{ padding: '24px 0', display: 'flex', flexDirection: 'column', height: '100%', justifyContent: 'center' }}>
-      <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+    <div style={{ padding: '8px 8px 24px', display: 'flex', flexDirection: 'column', minHeight: '100%', justifyContent: 'center' }}>
+      <div className="avatar-stack" aria-hidden="true" style={{ marginBottom: '20px' }}>
+        <div className="avatar tile-2" style={{ width: '40px', height: '40px', borderColor: 'var(--bg-app)', borderWidth: '3px' }} />
+        <div className="avatar tile-1" style={{ width: '40px', height: '40px', borderColor: 'var(--bg-app)', borderWidth: '3px', marginLeft: '-12px' }} />
         <div
-          style={{
-            width: '64px',
-            height: '64px',
-            borderRadius: '16px',
-            background: 'var(--primary)',
-            color: 'var(--text-inverse)',
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '14px',
-          }}
+          className="avatar"
+          style={{ width: '40px', height: '40px', borderColor: 'var(--bg-app)', borderWidth: '3px', marginLeft: '-12px', background: 'var(--primary)', color: 'var(--text-inverse)' }}
         >
-          <Wallet size={30} />
+          <Plus size={18} strokeWidth={2.4} />
         </div>
-        <h2 style={{ fontSize: '22px', fontWeight: 700 }}>Expense Tracker</h2>
-        <p style={{ fontSize: '13px', color: 'var(--text-secondary)', marginTop: '4px' }}>
-          Split group expenses and settle up with friends
-        </p>
       </div>
 
-      <ErrorBanner message={error} />
+      <h2 style={{ fontSize: '30px', fontWeight: 800, letterSpacing: '-0.8px', lineHeight: 1.15 }}>
+        {isRegister ? 'Create your account.' : 'Split costs with friends, without the awkward maths.'}
+      </h2>
+      <p style={{ fontSize: '15px', color: 'var(--text-secondary)', marginTop: '10px', lineHeight: 1.5 }}>
+        Trips, flats and dinners. Say it, split it, settle it.
+      </p>
 
-      <form onSubmit={handleSubmit} className="group-card" style={{ flexDirection: 'column', alignItems: 'stretch', padding: '20px' }}>
+      <div style={{ marginTop: '28px' }}>
+        <ErrorBanner message={error} />
+      </div>
+
+      <form onSubmit={handleSubmit}>
         {isRegister && (
           <div className="form-group">
-            <label className="form-label">Full Name</label>
-            <div style={{ position: 'relative' }}>
-              <input
-                type="text"
-                className="form-input"
-                placeholder="e.g. Alex Johnson"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required={isRegister}
-              />
-            </div>
+            <label className="form-label" htmlFor="auth-name">
+              Full name
+            </label>
+            <input
+              id="auth-name"
+              type="text"
+              className="form-input"
+              placeholder="e.g. Alex Johnson"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              required={isRegister}
+            />
           </div>
         )}
 
         <div className="form-group">
-          <label className="form-label">Email Address</label>
+          <label className="form-label" htmlFor="auth-email">
+            Email
+          </label>
           <input
+            id="auth-email"
             type="email"
             className="form-input"
             placeholder="name@example.com"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
@@ -93,45 +97,41 @@ export default function AuthScreen() {
         </div>
 
         <div className="form-group">
-          <label className="form-label">Password</label>
+          <label className="form-label" htmlFor="auth-password">
+            Password
+          </label>
           <input
+            id="auth-password"
             type="password"
             className="form-input"
             placeholder="••••••••"
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             minLength={isRegister ? 8 : undefined}
             required
           />
-          {isRegister && (
-            <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px' }}>
-              At least 8 characters.
-            </div>
-          )}
+          {isRegister && <div className="form-hint">At least 8 characters.</div>}
         </div>
 
-        <button
-          type="submit"
-          className="btn btn-primary btn-block"
-          style={{ marginTop: '12px', padding: '12px' }}
-          disabled={loading}
-        >
-          {loading ? 'Please wait...' : isRegister ? 'Create Account' : 'Sign In'} <ArrowRight size={16} />
+        <button type="submit" className="btn btn-primary btn-block" style={{ height: '52px', marginTop: '4px' }} disabled={loading}>
+          {loading ? 'Please wait…' : isRegister ? 'Create account' : 'Sign in'} <ArrowRight size={16} />
         </button>
       </form>
 
-      <div style={{ textAlign: 'center', marginTop: '20px' }}>
+      <p style={{ textAlign: 'center', marginTop: '20px', fontSize: '14px', color: 'var(--text-secondary)' }}>
+        {isRegister ? 'Already have an account? ' : 'New here? '}
         <button
           type="button"
+          className="link-btn"
           onClick={() => {
             setIsRegister(!isRegister);
             setError('');
           }}
-          style={{ background: 'none', border: 'none', color: 'var(--primary)', fontWeight: 600, fontSize: '13px', cursor: 'pointer' }}
         >
-          {isRegister ? 'Already have an account? Sign In' : "Don't have an account? Register"}
+          {isRegister ? 'Sign in' : 'Create an account'}
         </button>
-      </div>
+      </p>
     </div>
   );
 }

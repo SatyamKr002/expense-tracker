@@ -186,15 +186,19 @@ export default function AddExpenseModal() {
     }
   };
 
+  const closeButton = (
+    <button className="icon-btn" onClick={closeModal} aria-label="Close" title="Close">
+      <X size={18} />
+    </button>
+  );
+
   if (groups.length === 0) {
     return (
       <div className="modal-overlay">
         <div className="bottom-sheet">
           <div className="sheet-header">
-            <div className="sheet-title">Add Group Expense</div>
-            <button className="icon-btn" onClick={closeModal}>
-              <X size={18} />
-            </button>
+            <div className="sheet-title">Add expense</div>
+            {closeButton}
           </div>
           <div className="empty-state">Create a group first, then add expenses to it.</div>
         </div>
@@ -202,61 +206,64 @@ export default function AddExpenseModal() {
     );
   }
 
+  const SPLIT_LABELS = { Equal: 'Equal', Exact: 'Exact', Percentage: 'Percent', Shares: 'Shares' };
+
   return (
     <div className="modal-overlay">
-      <div className="bottom-sheet">
+      <div className="bottom-sheet" role="dialog" aria-label="Add expense">
         <div className="sheet-header">
-          <div className="sheet-title">Add Group Expense</div>
-          <button className="icon-btn" onClick={closeModal}>
-            <X size={18} />
-          </button>
+          <div style={{ minWidth: 0 }}>
+            <div className="sheet-title">Add expense</div>
+            {group && <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{group.name}</div>}
+          </div>
+          {closeButton}
         </div>
 
         <ErrorBanner message={error} />
 
         <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label className="form-label">Group</label>
-            <select className="form-select" value={groupId} onChange={(e) => changeGroup(e.target.value)} required>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          {/* Opened from a group: the group is fixed. Otherwise let the user pick one. */}
+          {!modalData?.groupId && groups.length > 1 && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="expense-group">
+                Group
+              </label>
+              <select
+                id="expense-group"
+                className="form-select"
+                value={groupId}
+                onChange={(e) => changeGroup(e.target.value)}
+                required
+              >
+                {groups.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {groupId && (
             <SmartExpenseInput
               key={groupId}
               groupId={groupId}
               onParsed={applyParsed}
-              placeholder="e.g. Bob paid 1200 for dinner, split with Carol"
+              placeholder="Rohan paid 1200 for dinner, split with me"
             />
           )}
 
-          <div className="form-group">
-            <label className="form-label">Description</label>
+          <div className="form-group" style={{ textAlign: 'center' }}>
+            <label className="form-label" htmlFor="expense-amount" style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
+              Amount ({currency})
+            </label>
             <input
-              type="text"
-              className="form-input"
-              placeholder="e.g. Dinner, Rent, Flight tickets"
-              value={description}
-              maxLength={250}
-              onChange={(e) => setDescription(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label className="form-label">Amount ({currency})</label>
-            <input
+              id="expense-amount"
               type="number"
               step="0.01"
               min="0.01"
               inputMode="decimal"
-              className="form-input"
-              style={{ fontSize: '20px', fontWeight: 700 }}
+              className="amount-input"
               placeholder="0.00"
               value={amountText}
               onChange={(e) => setAmountText(e.target.value)}
@@ -265,91 +272,107 @@ export default function AddExpenseModal() {
           </div>
 
           <div className="form-group">
-            <label className="form-label">Paid by</label>
-            <select className="form-select" value={paidByUserId} onChange={(e) => setPaidByUserId(e.target.value)}>
-              {members.map((m) => (
-                <option key={m.userId} value={m.userId}>
-                  {m.name} {m.userId === currentUserId ? '(You)' : ''}
-                </option>
-              ))}
-            </select>
+            <label className="form-label" htmlFor="expense-description">
+              Description
+            </label>
+            <input
+              id="expense-description"
+              type="text"
+              className="form-input"
+              placeholder="Dinner, rent, flight tickets…"
+              value={description}
+              maxLength={250}
+              onChange={(e) => setDescription(e.target.value)}
+              required
+            />
           </div>
 
           <div className="form-group">
-            <label className="form-label">Split</label>
-            <div style={{ display: 'flex', gap: '8px' }}>
-              {SPLIT_TYPES.map((type) => (
+            <div className="form-label" id="paid-by-label">
+              Paid by
+            </div>
+            <div className="category-pills" role="radiogroup" aria-labelledby="paid-by-label">
+              {members.map((m) => (
                 <button
                   type="button"
-                  key={type}
-                  className={`category-pill ${splitType === type ? 'active' : ''}`}
-                  onClick={() => chooseSplitType(type)}
-                  style={{ flex: 1, textAlign: 'center', padding: '6px 4px' }}
+                  key={m.userId}
+                  role="radio"
+                  aria-checked={paidByUserId === m.userId}
+                  className={`category-pill ${paidByUserId === m.userId ? 'active' : ''}`}
+                  onClick={() => setPaidByUserId(m.userId)}
                 >
-                  {type}
+                  {m.userId === currentUserId ? 'You' : m.name}
                 </button>
               ))}
             </div>
           </div>
 
-          <div
-            className="form-group"
-            style={{ backgroundColor: 'var(--bg-app)', padding: '12px', borderRadius: 'var(--radius-md)' }}
-          >
-            <label className="form-label" style={{ marginBottom: '10px' }}>
-              Who is this for?
-            </label>
-            {members.map((m) => {
-              const included = !excluded[m.userId];
-              const equalIndex = participants.findIndex((p) => p.userId === m.userId);
-
-              return (
-                <div
-                  key={m.userId}
-                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}
+          <div className="form-group">
+            <div className="form-label">Split</div>
+            <div className="seg" style={{ marginBottom: '10px' }}>
+              {SPLIT_TYPES.map((type) => (
+                <button
+                  type="button"
+                  key={type}
+                  aria-pressed={splitType === type}
+                  className={splitType === type ? 'active' : ''}
+                  onClick={() => chooseSplitType(type)}
                 >
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600 }}>
-                    <input
-                      type="checkbox"
-                      checked={included}
-                      onChange={() => setExcluded((prev) => ({ ...prev, [m.userId]: included }))}
-                    />
-                    {m.name}
-                  </label>
+                  {SPLIT_LABELS[type]}
+                </button>
+              ))}
+            </div>
 
-                  {!included ? (
-                    <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>not included</span>
-                  ) : splitType === 'Equal' ? (
-                    <span style={{ fontSize: '13px', fontWeight: 700 }}>
-                      {formatMoney(currency, equalShares[equalIndex] ?? 0)}
-                    </span>
-                  ) : (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                      {splitType === 'Exact' && <span style={{ fontSize: '13px' }}>{currency}</span>}
+            <div className="split-rows">
+              {members.map((m) => {
+                const included = !excluded[m.userId];
+                const equalIndex = participants.findIndex((p) => p.userId === m.userId);
+
+                return (
+                  <div key={m.userId} className="split-row">
+                    <label>
                       <input
-                        type="number"
-                        step={splitType === 'Exact' ? '0.01' : 'any'}
-                        min="0"
-                        inputMode="decimal"
-                        className="form-input"
-                        style={{ width: '90px', padding: '4px 8px', fontSize: '13px', textAlign: 'right' }}
-                        value={values[m.userId] ?? ''}
-                        onChange={(e) => setValues((prev) => ({ ...prev, [m.userId]: e.target.value }))}
+                        type="checkbox"
+                        checked={included}
+                        onChange={() => setExcluded((prev) => ({ ...prev, [m.userId]: included }))}
                       />
-                      {splitType === 'Percentage' && <span style={{ fontSize: '13px', fontWeight: 700 }}>%</span>}
-                      {splitType === 'Shares' && (
-                        <span style={{ fontSize: '12px', minWidth: '64px', textAlign: 'right', fontWeight: 700 }}>
-                          {shareAmounts[equalIndex] == null ? '—' : formatMoney(currency, shareAmounts[equalIndex])}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                      {m.userId === currentUserId ? 'You' : m.name}
+                    </label>
+
+                    {!included ? (
+                      <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>not included</span>
+                    ) : splitType === 'Equal' ? (
+                      <span style={{ fontSize: '14px', fontWeight: 800 }}>
+                        {formatMoney(currency, equalShares[equalIndex] ?? 0)}
+                      </span>
+                    ) : (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        {splitType === 'Exact' && <span style={{ fontSize: '13px' }}>{currency}</span>}
+                        <input
+                          type="number"
+                          step={splitType === 'Exact' ? '0.01' : 'any'}
+                          min="0"
+                          inputMode="decimal"
+                          className="form-input"
+                          aria-label={`${m.name} ${splitType === 'Exact' ? 'amount' : splitType === 'Shares' ? 'shares' : 'percent'}`}
+                          value={values[m.userId] ?? ''}
+                          onChange={(e) => setValues((prev) => ({ ...prev, [m.userId]: e.target.value }))}
+                        />
+                        {splitType === 'Percentage' && <span style={{ fontSize: '13px', fontWeight: 700 }}>%</span>}
+                        {splitType === 'Shares' && (
+                          <span style={{ fontSize: '13px', minWidth: '64px', textAlign: 'right', fontWeight: 800 }}>
+                            {shareAmounts[equalIndex] == null ? '—' : formatMoney(currency, shareAmounts[equalIndex])}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
 
             {splitType !== 'Equal' && (
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'right' }}>
+              <div className="form-hint" style={{ textAlign: 'right' }}>
                 {splitType === 'Exact'
                   ? `Entered ${formatMoney(currency, enteredTotal)} of ${formatMoney(currency, amount || 0)}`
                   : splitType === 'Shares'
@@ -359,8 +382,8 @@ export default function AddExpenseModal() {
             )}
           </div>
 
-          <button type="submit" className="btn btn-primary btn-block" style={{ marginTop: '20px' }} disabled={busy}>
-            <Check size={18} /> {busy ? 'Saving…' : 'Save Expense'}
+          <button type="submit" className="btn btn-primary btn-block" style={{ height: '52px' }} disabled={busy}>
+            <Check size={18} /> {busy ? 'Saving…' : 'Save expense'}
           </button>
         </form>
       </div>

@@ -63,8 +63,8 @@ export default function CreateGroupModal() {
     <div className="modal-overlay">
       <div className="bottom-sheet">
         <div className="sheet-header">
-          <div className="sheet-title">Create New Group</div>
-          <button className="icon-btn" onClick={closeModal}>
+          <div className="sheet-title">New group</div>
+          <button className="icon-btn" onClick={closeModal} aria-label="Close" title="Close">
             <X size={18} />
           </button>
         </div>
@@ -73,7 +73,7 @@ export default function CreateGroupModal() {
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label className="form-label">Group Name</label>
+            <label className="form-label">Group name</label>
             <input
               type="text"
               className="form-input"
@@ -133,7 +133,7 @@ export default function CreateGroupModal() {
           )}
 
           <button type="submit" className="btn btn-primary btn-block" style={{ marginTop: '20px' }} disabled={busy}>
-            <Plus size={18} /> {busy ? 'Saving…' : 'Create Group'}
+            <Plus size={18} /> {busy ? 'Saving…' : 'Create group'}
           </button>
         </form>
       </div>
