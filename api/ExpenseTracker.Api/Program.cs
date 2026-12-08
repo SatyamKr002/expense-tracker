@@ -5,7 +5,10 @@ using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using System.Security.Claims;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using ExpenseTracker.Api.Controllers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -39,6 +42,33 @@ builder.Services.AddCors(options =>
 
 builder.Services.Configure<RefreshCookieOptions>(
     builder.Configuration.GetSection(RefreshCookieOptions.SectionName));
+
+// Each AI call uses the free-tier quota of the configured provider, so
+// every user gets a small budget per minute.
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.AddPolicy(AiController.RateLimitPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "anonymous",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("Ai:RequestsPerMinute", 15),
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
+
+    options.OnRejected = async (context, cancellationToken) =>
+    {
+        await context.HttpContext.Response.WriteAsJsonAsync(new
+        {
+            status = 429,
+            title = "Too many requests",
+            detail = "Too many AI requests. Please wait a minute and try again."
+        }, cancellationToken);
+    };
+});
 
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -123,6 +153,8 @@ app.UseCors("AllowFrontend");
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+app.UseRateLimiter();
 
 app.MapControllers();
 

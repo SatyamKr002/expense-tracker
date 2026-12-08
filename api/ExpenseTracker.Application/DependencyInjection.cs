@@ -1,3 +1,4 @@
+using ExpenseTracker.Application.Features.Ai.ParseExpense;
 using ExpenseTracker.Application.Features.Authentication.Common;
 using ExpenseTracker.Application.Features.Authentication.Login;
 using ExpenseTracker.Application.Features.Authentication.Logout;
@@ -45,6 +46,7 @@ namespace ExpenseTracker.Application
             services.AddScoped<DeleteExpenseHandler>();
             services.AddScoped<GetCurrentUserHandler>();
             services.AddScoped<LookupUserHandler>();
+            services.AddScoped<ParseExpenseHandler>();
 
             return services;
         }

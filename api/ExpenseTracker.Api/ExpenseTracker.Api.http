@@ -65,3 +65,10 @@ Content-Type: application/json
 ### Balances and simplified debts
 GET {{host}}/api/groups/{{groupId}}/balances
 Authorization: Bearer {{token}}
+
+### AI quick add: sentence -> expense fields (source: "ai" or "rules")
+POST {{host}}/api/ai/parse-expense
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "text": "Spent 450 on pizza at Dominos yesterday", "groupId": null, "today": "2026-12-08" }

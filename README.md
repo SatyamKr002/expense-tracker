@@ -14,6 +14,7 @@ Split shared expenses with friends: create groups, log who paid for what, see wh
 - Settle up (validated against what is actually owed), delete expenses
 - Activity feed across all groups
 - Personal (non-shared) expenses, stored in the browser
+- **AI quick add:** say or type "Spent 450 on pizza at Dominos yesterday" or "Bob paid 1200 for dinner, split with Carol". Amount, description, merchant, category, date, payer and people are filled in for you to check. Works in English, Hindi and Hinglish.
 
 ## Project layout
 
@@ -42,6 +43,9 @@ cd api
 
 # One-time: set the JWT signing key (stored outside the repo in your user profile)
 dotnet user-secrets set "Jwt:SecretKey" "<any random string of 32+ characters>" --project ExpenseTracker.Api
+
+# Optional: free AI for quick add (without it a built-in rule-based parser is used)
+dotnet user-secrets set "Ai:ApiKey" "<your free Groq key>" --project ExpenseTracker.Api
 
 # Optional: point to your SQL Server if it isn't the default local instance
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=...;Database=ExpenseTrackerDb;..." --project ExpenseTracker.Api
@@ -114,6 +118,28 @@ Example requests: [`ExpenseTracker.Api/ExpenseTracker.Api.http`](api/ExpenseTrac
 - **Reuse detection:** if an already-revoked token is presented, it was probably stolen. All of that user's sessions are revoked.
 - **Sign out:** revokes the refresh token on the server.
 - **CSRF:** `/refresh` and `/logout` require an `X-Requested-With` header. Browsers only send custom headers cross-origin after a CORS preflight, which fails for origins not in `Cors:AllowedOrigins`.
+
+## AI quick add
+
+**Pipeline:**
+1. **Speech to text:** the browser's Web Speech API. It is free and needs no key. It works in Chrome, Edge and Safari; Firefox users can type instead.
+2. **Text to fields:** `POST /api/ai/parse-expense` asks a chat model for strict JSON. The prompt includes today's date, the category list and the group's member names. The user's text is passed as data, never as instructions.
+3. **Validation:** the server checks everything the model returns. Amounts must be positive with 2 decimals. Categories must be from the list. Dates must be in the past year and not in the future. Names are matched to real group members, and unknown names are dropped.
+4. **Review:** the form is filled, and the user checks and saves it. The AI never saves anything itself.
+
+**Fallback:** if no AI is configured, or the provider is down, slow (over 10 s) or rate-limited, a rule-based parser fills the form instead. The response's `source` field says `ai` or `rules`.
+
+**Rate limit:** each user gets 15 AI requests per minute (`Ai:RequestsPerMinute`) so one person can't use up the free quota.
+
+**Free providers.** Any OpenAI-compatible API works; set `Ai:BaseUrl`, `Ai:Model` and `Ai:ApiKey`:
+
+| Provider | `Ai:BaseUrl` | `Ai:Model` | Key |
+|---|---|---|---|
+| Groq (default) | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` | Free at console.groq.com |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.0-flash` | Free at aistudio.google.com |
+| Ollama (local, offline) | `http://localhost:11434/v1` | `llama3.2` | None |
+
+In production, set the key with the `Ai__ApiKey` environment variable.
 
 ## Business rules
 
