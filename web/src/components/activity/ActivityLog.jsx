@@ -14,11 +14,6 @@ export default function ActivityLog() {
 
   return (
     <div className="activity-container">
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '16px' }}>
-        <Clock size={20} color="var(--primary)" />
-        <h2 style={{ fontSize: '16px', fontWeight: 700 }}>Activity across all groups</h2>
-      </div>
-
       {activities.length === 0 ? (
         <div className="empty-state">
           <Clock size={40} />
@@ -27,7 +22,12 @@ export default function ActivityLog() {
       ) : (
         activities.map((act) => {
           const groupName = getGroupById(act.groupId)?.name || 'Group';
-          const when = new Date(act.createdAt).toLocaleString();
+          const when = new Date(act.createdAt).toLocaleString(undefined, {
+            day: 'numeric',
+            month: 'short',
+            hour: 'numeric',
+            minute: '2-digit',
+          });
           const isExpense = act.type === 'expense';
 
           return (
@@ -48,7 +48,7 @@ export default function ActivityLog() {
                 {isExpense ? <Receipt size={20} /> : <HandCoins size={20} />}
               </div>
               <div className="group-info">
-                <div className="group-name" style={{ fontSize: '13px' }}>
+                <div className="group-name" style={{ fontSize: '14px', fontWeight: 500 }}>
                   {isExpense ? (
                     <>
                       <strong>{nameOf(act.paidByUserId)}</strong> added "{act.description}"

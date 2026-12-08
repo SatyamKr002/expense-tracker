@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X, HandCoins, Check } from 'lucide-react';
+import { X, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney, parseMoney } from '../../utils/money';
@@ -92,9 +92,9 @@ export default function SettleUpModal() {
       <div className="bottom-sheet">
         <div className="sheet-header">
           <div className="sheet-title" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <HandCoins color="var(--text-secondary)" size={22} /> Settle Up
+            Settle up
           </div>
-          <button className="icon-btn" onClick={closeModal}>
+          <button className="icon-btn" onClick={closeModal} aria-label="Close" title="Close">
             <X size={18} />
           </button>
         </div>

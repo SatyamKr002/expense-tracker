@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Mic, MicOff, Sparkles, Loader2 } from 'lucide-react';
+import { Mic, MicOff, ArrowRight, Loader2 } from 'lucide-react';
 import { parseExpenseTextApi } from '../../services/api';
 
 // Browser speech-to-text (free, no key). Chrome, Edge and Safari have it;
@@ -85,34 +85,13 @@ export default function SmartExpenseInput({ groupId = null, onParsed, placeholde
   const colors = { ok: 'var(--text-secondary)', warn: 'var(--warning)', error: 'var(--danger)' };
 
   return (
-    <div
-      style={{
-        border: '1px dashed var(--primary)',
-        borderRadius: 'var(--radius-md)',
-        padding: '10px',
-        marginBottom: '12px',
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          fontSize: '12px',
-          fontWeight: 700,
-          color: 'var(--primary)',
-          marginBottom: '8px',
-        }}
-      >
-        <Sparkles size={14} /> Quick add: say it or type it
-      </div>
-
-      <div style={{ display: 'flex', gap: '6px' }}>
+    <div style={{ marginBottom: '16px' }}>
+      <div style={{ display: 'flex', gap: '8px' }}>
         <input
           type="text"
-          className="form-input"
+          className="form-input pill"
           aria-label="Describe the expense"
-          placeholder={placeholder || 'e.g. Spent 450 on pizza at Dominos yesterday'}
+          placeholder={placeholder || 'Say or type: kal 500 ka petrol'}
           value={text}
           maxLength={500}
           onChange={(e) => setText(e.target.value)}
@@ -122,40 +101,41 @@ export default function SmartExpenseInput({ groupId = null, onParsed, placeholde
               parse(text);
             }
           }}
-          style={{ flex: 1 }}
+          style={{ flex: 1, minWidth: 0, backgroundColor: 'var(--bg-app)' }}
         />
         {SpeechRecognition && (
           <button
             type="button"
-            className={`btn ${listening ? 'btn-primary' : 'btn-secondary'}`}
+            className={`icon-btn ${listening ? 'listening' : ''}`}
             onClick={toggleListening}
             disabled={busy}
             title={listening ? 'Stop listening' : 'Speak'}
             aria-label={listening ? 'Stop listening' : 'Speak'}
-            style={{ padding: '0 12px' }}
+            style={{
+              width: '48px',
+              height: '48px',
+              ...(listening ? { background: 'var(--primary)', color: 'var(--text-inverse)', borderColor: 'var(--primary)' } : {}),
+            }}
           >
-            {listening ? <MicOff size={16} /> : <Mic size={16} />}
+            {listening ? <MicOff size={18} /> : <Mic size={18} />}
           </button>
         )}
         <button
           type="button"
-          className="btn btn-secondary"
+          className="btn btn-primary"
           onClick={() => parse(text)}
           disabled={busy || !text.trim()}
-          style={{ padding: '0 12px' }}
+          aria-label="Fill"
+          title="Fill the form from this text"
+          style={{ width: '48px', padding: 0 }}
         >
-          {busy ? <Loader2 size={16} className="spin" /> : 'Fill'}
+          {busy ? <Loader2 size={18} className="spin" /> : <ArrowRight size={18} />}
         </button>
       </div>
 
-      {listening && (
-        <div style={{ fontSize: '12px', marginTop: '6px', color: 'var(--text-muted)' }}>Listening… speak now</div>
-      )}
-      {status && (
-        <div role="status" style={{ fontSize: '12px', marginTop: '6px', color: colors[status.kind] }}>
-          {status.message}
-        </div>
-      )}
+      <div role="status" className="form-hint" style={{ marginLeft: '18px', color: status ? colors[status.kind] : undefined }}>
+        {listening ? 'Listening… speak now' : status ? status.message : 'Quick add: the form fills itself, you check and save.'}
+      </div>
     </div>
   );
 }

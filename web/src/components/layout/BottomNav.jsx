@@ -1,8 +1,15 @@
 import { useExpense } from '../../context/useExpense';
-import { Users, Scale, Plus, User, Clock } from 'lucide-react';
+import { Users, ArrowLeftRight, User, Clock } from 'lucide-react';
+
+const TABS = [
+  ['groups', 'Groups', Users],
+  ['friends', 'Balances', ArrowLeftRight],
+  ['individual', 'Personal', User],
+  ['activity', 'Activity', Clock],
+];
 
 export default function BottomNav() {
-  const { activeTab, setActiveTab, setSelectedGroupId, openModal } = useExpense();
+  const { activeTab, setActiveTab, selectedGroupId, setSelectedGroupId } = useExpense();
 
   const handleTabClick = (tab) => {
     setSelectedGroupId(null);
@@ -10,49 +17,22 @@ export default function BottomNav() {
   };
 
   return (
-    <nav className="bottom-nav">
-      <button
-        className={`nav-item ${activeTab === 'groups' ? 'active' : ''}`}
-        onClick={() => handleTabClick('groups')}
-      >
-        <Users size={22} />
-        <span>Groups</span>
-      </button>
-
-      <button
-        className={`nav-item ${activeTab === 'friends' ? 'active' : ''}`}
-        onClick={() => handleTabClick('friends')}
-      >
-        <Scale size={22} />
-        <span>Balances</span>
-      </button>
-
-      {/* Central Animated Floating Add Button */}
-      <div className="nav-fab-wrap">
-        <button
-          className="fab-btn"
-          onClick={() => openModal('addExpense')}
-          title="Add Expense"
-        >
-          <Plus size={26} strokeWidth={2.5} />
-        </button>
-      </div>
-
-      <button
-        className={`nav-item ${activeTab === 'individual' ? 'active' : ''}`}
-        onClick={() => handleTabClick('individual')}
-      >
-        <User size={22} />
-        <span>Personal</span>
-      </button>
-
-      <button
-        className={`nav-item ${activeTab === 'activity' ? 'active' : ''}`}
-        onClick={() => handleTabClick('activity')}
-      >
-        <Clock size={22} />
-        <span>Activity</span>
-      </button>
+    <nav className="bottom-nav" aria-label="Main">
+      {TABS.map(([key, label, Icon]) => {
+        // Inside a group the Groups tab stays highlighted: it is where the group lives
+        const active = selectedGroupId ? key === 'groups' : activeTab === key;
+        return (
+          <button
+            key={key}
+            className={`nav-item ${active ? 'active' : ''}`}
+            aria-current={active ? 'page' : undefined}
+            onClick={() => handleTabClick(key)}
+          >
+            <Icon size={20} strokeWidth={active ? 2.2 : 1.8} />
+            <span>{label}</span>
+          </button>
+        );
+      })}
     </nav>
   );
 }

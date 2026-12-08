@@ -3,11 +3,12 @@ import Header from './Header';
 import BottomNav from './BottomNav';
 
 export default function MobileFrame({ children }) {
-  const { isMobileFrame } = useExpense();
+  const { isMobileFrame, currentUser, token } = useExpense();
+  const signedIn = Boolean(currentUser && token);
 
   return (
     <div className="app-viewport">
-      <div className={`mobile-device-frame ${!isMobileFrame ? 'full-width-mode' : ''}`}>
+      <div className={`mobile-device-frame ${!isMobileFrame ? 'full-width-mode' : ''} ${signedIn ? '' : 'signed-out'}`}>
         {isMobileFrame && (
           <div className="notch-container">
             <div className="notch" />
@@ -17,7 +18,8 @@ export default function MobileFrame({ children }) {
         <div className="app-body">
           <main className="scrollable-content">{children}</main>
         </div>
-        <BottomNav />
+        {signedIn && <div className="nav-blur" aria-hidden="true" />}
+        {signedIn && <BottomNav />}
       </div>
     </div>
   );
