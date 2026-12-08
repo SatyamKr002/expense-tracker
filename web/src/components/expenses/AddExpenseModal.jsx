@@ -3,6 +3,7 @@ import { X, Check } from 'lucide-react';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney, parseMoney, roundCents } from '../../utils/money';
 import ErrorBanner from '../common/ErrorBanner';
+import SmartExpenseInput from '../common/SmartExpenseInput';
 
 const SPLIT_TYPES = ['Equal', 'Exact', 'Percentage'];
 
@@ -52,6 +53,29 @@ export default function AddExpenseModal() {
     setExcluded({});
     setValues({});
     setPaidByUserId(currentUserId);
+  };
+
+  // Fill the form from what the user said or typed; returns false if nothing useful came back.
+  const applyParsed = (result) => {
+    if (result.description) {
+      const withMerchant =
+        result.merchant && !result.description.toLowerCase().includes(result.merchant.toLowerCase())
+          ? `${result.description} at ${result.merchant}`
+          : result.description;
+      setDescription(withMerchant.slice(0, 250));
+    }
+    if (result.amount) setAmountText(String(result.amount));
+
+    const memberIds = new Set(members.map((m) => m.userId));
+    if (result.paidByUserId && memberIds.has(result.paidByUserId)) setPaidByUserId(result.paidByUserId);
+
+    const splitWith = (result.splitWithUserIds || []).filter((id) => memberIds.has(id));
+    if (splitWith.length > 0) {
+      setExcluded(Object.fromEntries(members.map((m) => [m.userId, !splitWith.includes(m.userId)])));
+      setValues({});
+    }
+
+    return Boolean(result.amount || result.description);
   };
 
   const buildPayload = () => {
@@ -156,6 +180,15 @@ export default function AddExpenseModal() {
               ))}
             </select>
           </div>
+
+          {groupId && (
+            <SmartExpenseInput
+              key={groupId}
+              groupId={groupId}
+              onParsed={applyParsed}
+              placeholder="e.g. Bob paid 1200 for dinner, split with Carol"
+            />
+          )}
 
           <div className="form-group">
             <label className="form-label">Description</label>

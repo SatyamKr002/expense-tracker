@@ -1,5 +1,7 @@
 using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Application.Abstractions.Persistence;
+using ExpenseTracker.Application.Abstractions.Ai;
+using ExpenseTracker.Infrastructure.Ai;
 using ExpenseTracker.Infrastructure.Authentication;
 using ExpenseTracker.Infrastructure.Persistence;
 using ExpenseTracker.Infrastructure.Repositories;
@@ -37,6 +39,9 @@ namespace ExpenseTracker.Infrastructure
             services.AddScoped<IPasswordHasher, PasswordHasher>();
             services.AddScoped<ITokenProvider, JwtTokenProvider>();
             services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
+
+            services.Configure<AiOptions>(configuration.GetSection(AiOptions.SectionName));
+            services.AddHttpClient<IExpenseTextParser, OpenAiCompatibleExpenseParser>();
 
 
             var jwtOptions = configuration
