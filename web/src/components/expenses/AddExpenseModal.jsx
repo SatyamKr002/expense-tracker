@@ -5,7 +5,8 @@ import { formatMoney, parseMoney, roundCents } from '../../utils/money';
 import ErrorBanner from '../common/ErrorBanner';
 import SmartExpenseInput from '../common/SmartExpenseInput';
 
-const SPLIT_TYPES = ['Equal', 'Exact', 'Percentage'];
+const SPLIT_TYPES = ['Equal', 'Exact', 'Percentage', 'Shares'];
+const MAX_SHARES = 1000;
 
 /** Mirrors the server's equal split so the preview matches what gets saved. */
 function previewEqualShares(amount, count) {
@@ -14,6 +15,31 @@ function previewEqualShares(amount, count) {
   const base = Math.floor(cents / count);
   const leftover = cents - base * count;
   return Array.from({ length: count }, (_, i) => (base + (i < leftover ? 1 : 0)) / 100);
+}
+
+/**
+ * Mirrors the server's shares split (largest remainder): everyone gets their
+ * amount rounded down to the cent, spare cents go to the largest fractions.
+ */
+function previewShareAmounts(amount, weights) {
+  const total = weights.reduce((sum, w) => sum + w, 0);
+  if (!amount || !total || weights.some((w) => !(w > 0))) return weights.map(() => null);
+  const cents = Math.round(amount * 100);
+  const parts = weights.map((w, index) => {
+    const exact = (cents * w) / total;
+    const floor = Math.floor(exact + 1e-9);
+    return { index, floor, remainder: exact - floor };
+  });
+  let leftover = cents - parts.reduce((sum, p) => sum + p.floor, 0);
+  [...parts]
+    .sort((a, b) => b.remainder - a.remainder || a.index - b.index)
+    .forEach((p) => {
+      if (leftover > 0) {
+        p.floor += 1;
+        leftover -= 1;
+      }
+    });
+  return parts.map((p) => p.floor / 100);
 }
 
 export default function AddExpenseModal() {
@@ -47,11 +73,23 @@ export default function AddExpenseModal() {
   const enteredTotal = roundCents(
     participants.reduce((sum, m) => sum + (Number(values[m.userId]) || 0), 0)
   );
+  const shareAmounts =
+    splitType === 'Shares'
+      ? previewShareAmounts(amount, participants.map((m) => Number(values[m.userId])))
+      : [];
+
+  const chooseSplitType = (type) => {
+    setSplitType(type);
+    // Shares start at 1 each, which is an equal split until someone changes it.
+    setValues(type === 'Shares' ? Object.fromEntries(members.map((m) => [m.userId, '1'])) : {});
+  };
 
   const changeGroup = (id) => {
     setGroupId(id);
     setExcluded({});
     setValues({});
+    // Other split types need per-member values for the new group's members.
+    setSplitType('Equal');
     setPaidByUserId(currentUserId);
   };
 
@@ -72,7 +110,7 @@ export default function AddExpenseModal() {
     const splitWith = (result.splitWithUserIds || []).filter((id) => memberIds.has(id));
     if (splitWith.length > 0) {
       setExcluded(Object.fromEntries(members.map((m) => [m.userId, !splitWith.includes(m.userId)])));
-      setValues({});
+      setValues(splitType === 'Shares' ? Object.fromEntries(members.map((m) => [m.userId, '1'])) : {});
     }
 
     return Boolean(result.amount || result.description);
@@ -91,7 +129,8 @@ export default function AddExpenseModal() {
       const text = String(values[m.userId] ?? '').trim();
       const value = text === '' ? NaN : Number(text);
       if (Number.isNaN(value) || value < 0) {
-        throw new Error(`Enter a valid ${splitType === 'Exact' ? 'amount' : 'percentage'} for ${m.name}.`);
+        const what = { Exact: 'amount', Percentage: 'percentage', Shares: 'number of shares' }[splitType];
+        throw new Error(`Enter a valid ${what} for ${m.name}.`);
       }
       return { userId: m.userId, value };
     });
@@ -104,6 +143,12 @@ export default function AddExpenseModal() {
         throw new Error(
           `Split amounts add up to ${formatMoney(currency, enteredTotal)}, but the expense is ${formatMoney(currency, amount)}.`
         );
+      }
+    } else if (splitType === 'Shares') {
+      const bad = parsed.find((p) => p.value <= 0 || p.value > MAX_SHARES || roundCents(p.value) !== p.value);
+      if (bad) {
+        const name = participants.find((m) => m.userId === bad.userId)?.name;
+        throw new Error(`Shares for ${name} must be more than 0 and at most ${MAX_SHARES}, with up to 2 decimals.`);
       }
     } else if (Math.abs(enteredTotal - 100) > 0.0001) {
       throw new Error(`Percentages add up to ${enteredTotal}%, they must total 100%.`);
@@ -238,11 +283,8 @@ export default function AddExpenseModal() {
                   type="button"
                   key={type}
                   className={`category-pill ${splitType === type ? 'active' : ''}`}
-                  onClick={() => {
-                    setSplitType(type);
-                    setValues({});
-                  }}
-                  style={{ flex: 1, textAlign: 'center' }}
+                  onClick={() => chooseSplitType(type)}
+                  style={{ flex: 1, textAlign: 'center', padding: '6px 4px' }}
                 >
                   {type}
                 </button>
@@ -295,6 +337,11 @@ export default function AddExpenseModal() {
                         onChange={(e) => setValues((prev) => ({ ...prev, [m.userId]: e.target.value }))}
                       />
                       {splitType === 'Percentage' && <span style={{ fontSize: '13px', fontWeight: 700 }}>%</span>}
+                      {splitType === 'Shares' && (
+                        <span style={{ fontSize: '12px', minWidth: '64px', textAlign: 'right', fontWeight: 700 }}>
+                          {shareAmounts[equalIndex] == null ? '—' : formatMoney(currency, shareAmounts[equalIndex])}
+                        </span>
+                      )}
                     </div>
                   )}
                 </div>
@@ -305,7 +352,9 @@ export default function AddExpenseModal() {
               <div style={{ fontSize: '12px', color: 'var(--text-muted)', textAlign: 'right' }}>
                 {splitType === 'Exact'
                   ? `Entered ${formatMoney(currency, enteredTotal)} of ${formatMoney(currency, amount || 0)}`
-                  : `Total ${enteredTotal}% of 100%`}
+                  : splitType === 'Shares'
+                    ? `${enteredTotal} shares in total`
+                    : `Total ${enteredTotal}% of 100%`}
               </div>
             )}
           </div>

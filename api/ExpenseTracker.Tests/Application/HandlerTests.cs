@@ -54,6 +54,19 @@ public class HandlerTests
             [new(_alice.Id), new(_bob.Id)]));
 
     [Fact]
+    public async Task Shares_expense_splits_by_weight()
+    {
+        // Alice is here with her partner (2 shares), Bob alone (1 share).
+        var result = await CreateExpense().HandleAsync(new CreateExpenseCommand(
+            _group.Id, _alice.Id, "Cottage", 900m, SplitType.Shares,
+            [new(_alice.Id, 2m), new(_bob.Id, 1m)]));
+
+        Assert.Equal("Shares", result.SplitType);
+        Assert.Equal(600m, result.Splits.Single(x => x.UserId == _alice.Id).Amount);
+        Assert.Equal(300m, result.Splits.Single(x => x.UserId == _bob.Id).Amount);
+    }
+
+    [Fact]
     public async Task Percentage_expense_uses_percentages_not_amounts()
     {
         var result = await CreateExpense().HandleAsync(new CreateExpenseCommand(

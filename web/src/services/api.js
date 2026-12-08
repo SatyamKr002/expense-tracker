@@ -160,7 +160,7 @@ export const removeGroupMemberApi = (groupId, userId) =>
 // Expenses
 export const fetchGroupExpensesApi = (groupId) => apiFetch(`/groups/${groupId}/expenses`);
 
-/** payload: { paidByUserId, description, amount, splitType: 'Equal'|'Exact'|'Percentage', participants: [{ userId, value? }] } */
+/** payload: { paidByUserId, description, amount, splitType: 'Equal'|'Exact'|'Percentage'|'Shares', participants: [{ userId, value? }] (value: amount, % or shares) } */
 export const createExpenseApi = (groupId, payload) =>
   apiFetch(`/groups/${groupId}/expenses`, { method: 'POST', body: payload });
 

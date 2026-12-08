@@ -18,7 +18,7 @@ builder.Services
     .AddControllers()
     .AddJsonOptions(options =>
     {
-        // Accept and return enums as names ("Equal", "Exact", "Percentage").
+        // Accept and return enums as names ("Equal", "Exact", "Percentage", "Shares").
         // Numeric values are still accepted for backwards compatibility.
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
