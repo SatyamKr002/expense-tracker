@@ -1,0 +1,59 @@
+# Requests for the ExpenseTracker API (VS / VS Code REST Client).
+# 1. Run "Register" or "Login" and copy accessToken into @token below.
+# 2. Create a group, copy its id into @groupId.
+
+@host = http://localhost:5049
+@token = paste-access-token-here
+@groupId = 00000000-0000-0000-0000-000000000000
+
+### Register
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "name": "Alice", "email": "alice@example.com", "password": "Password123!" }
+
+### Login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "alice@example.com", "password": "Password123!" }
+
+### Me
+GET {{host}}/api/users/me
+Authorization: Bearer {{token}}
+
+### Find a user by email (to add them to a group)
+GET {{host}}/api/users/lookup?email=bob@example.com
+Authorization: Bearer {{token}}
+
+### My groups
+GET {{host}}/api/groups
+Authorization: Bearer {{token}}
+
+### Create group
+POST {{host}}/api/groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Goa Trip" }
+
+### Group details (members with names)
+GET {{host}}/api/groups/{{groupId}}
+Authorization: Bearer {{token}}
+
+### Add expense (splitType: Equal | Exact | Percentage)
+POST {{host}}/api/groups/{{groupId}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "paidByUserId": "00000000-0000-0000-0000-000000000000",
+  "description": "Dinner",
+  "amount": 900,
+  "splitType": "Equal",
+  "participants": [ { "userId": "00000000-0000-0000-0000-000000000000" } ]
+}
+
+### Balances and simplified debts
+GET {{host}}/api/groups/{{groupId}}/balances
+Authorization: Bearer {{token}}

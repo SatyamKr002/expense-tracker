@@ -1,0 +1,24 @@
+import { useExpense } from '../../context/useExpense';
+import Header from './Header';
+import BottomNav from './BottomNav';
+
+export default function MobileFrame({ children }) {
+  const { isMobileFrame } = useExpense();
+
+  return (
+    <div className="app-viewport">
+      <div className={`mobile-device-frame ${!isMobileFrame ? 'full-width-mode' : ''}`}>
+        {isMobileFrame && (
+          <div className="notch-container">
+            <div className="notch" />
+          </div>
+        )}
+        <Header />
+        <div className="app-body">
+          <main className="scrollable-content">{children}</main>
+        </div>
+        <BottomNav />
+      </div>
+    </div>
+  );
+}
