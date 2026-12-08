@@ -1,0 +1,95 @@
+using ExpenseTracker.Application.Abstractions.Authentication;
+using ExpenseTracker.Application.Abstractions.Persistence;
+using ExpenseTracker.Domain.Entities;
+
+namespace ExpenseTracker.Tests.Application;
+
+/// <summary>Very small in-memory stand-ins for the persistence layer.</summary>
+internal sealed class FakeStore : IUnitOfWork
+{
+    public List<User> Users { get; } = [];
+    public List<Group> Groups { get; } = [];
+    public List<Expense> Expenses { get; } = [];
+    public List<Settlement> Settlements { get; } = [];
+    public int SaveCount { get; private set; }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        SaveCount++;
+        return Task.FromResult(1);
+    }
+
+    public User AddUser(string name)
+    {
+        var user = new User(name, $"{name.ToLowerInvariant()}@example.com", "hash");
+        Users.Add(user);
+        return user;
+    }
+}
+
+internal sealed class FakeCurrentUser(Guid userId) : ICurrentUser
+{
+    public Guid UserId { get; set; } = userId;
+}
+
+internal sealed class FakeUserRepository(FakeStore store) : IUserRepository
+{
+    public Task<User?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(store.Users.FirstOrDefault(x => x.Id == id));
+
+    public Task<IReadOnlyList<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<User>>(store.Users.Where(x => ids.Contains(x.Id)).ToList());
+
+    public Task<User?> GetByEmailAsync(string email, CancellationToken ct = default) =>
+        Task.FromResult(store.Users.FirstOrDefault(x => x.Email == email));
+
+    public Task AddAsync(User user, CancellationToken ct = default)
+    {
+        store.Users.Add(user);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeGroupRepository(FakeStore store) : IGroupRepository
+{
+    public Task<Group?> GetByIdWithMembersAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(store.Groups.FirstOrDefault(x => x.Id == id));
+
+    public Task<IReadOnlyList<Group>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Group>>(store.Groups.Where(x => x.HasMember(userId)).ToList());
+
+    public Task AddAsync(Group group, CancellationToken ct = default)
+    {
+        store.Groups.Add(group);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeExpenseRepository(FakeStore store) : IExpenseRepository
+{
+    public Task<Expense?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(store.Expenses.FirstOrDefault(x => x.Id == id));
+
+    public Task<IReadOnlyList<Expense>> GetByGroupIdAsync(Guid groupId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Expense>>(store.Expenses.Where(x => x.GroupId == groupId).ToList());
+
+    public Task AddAsync(Expense expense, CancellationToken ct = default)
+    {
+        store.Expenses.Add(expense);
+        return Task.CompletedTask;
+    }
+
+    public void Remove(Expense expense) => store.Expenses.Remove(expense);
+}
+
+internal sealed class FakeSettlementRepository(FakeStore store) : ISettlementRepository
+{
+    public Task<IReadOnlyList<Settlement>> GetByGroupIdAsync(Guid groupId, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<Settlement>>(store.Settlements.Where(x => x.GroupId == groupId).ToList());
+
+    public Task AddAsync(Settlement settlement, CancellationToken ct = default)
+    {
+        store.Settlements.Add(settlement);
+        return Task.CompletedTask;
+    }
+}
