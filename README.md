@@ -1,6 +1,8 @@
 <div align="center">
 
-# 💸 Expense Tracker
+<img src="docs/logo.svg" alt="" width="72" />
+
+# Expense Tracker
 
 **Split trip, flat and dinner costs with friends: say it, split it, settle it.**
 
