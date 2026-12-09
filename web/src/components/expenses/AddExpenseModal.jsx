@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X, Check } from 'lucide-react';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney, parseMoney, roundCents } from '../../utils/money';
+import Select from '../common/Select';
 import ErrorBanner from '../common/ErrorBanner';
 import SmartExpenseInput from '../common/SmartExpenseInput';
 
@@ -228,19 +229,12 @@ export default function AddExpenseModal() {
               <label className="form-label" htmlFor="expense-group">
                 Group
               </label>
-              <select
+              <Select
                 id="expense-group"
-                className="form-select"
                 value={groupId}
-                onChange={(e) => changeGroup(e.target.value)}
-                required
-              >
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
+                onChange={changeGroup}
+                options={groups.map((g) => ({ value: g.id, label: g.name }))}
+              />
             </div>
           )}
 
