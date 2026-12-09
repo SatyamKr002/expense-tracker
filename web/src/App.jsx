@@ -11,6 +11,7 @@ import AddExpenseModal from './components/expenses/AddExpenseModal';
 import SettleUpModal from './components/expenses/SettleUpModal';
 import CreateGroupModal from './components/groups/CreateGroupModal';
 import ErrorBanner from './components/common/ErrorBanner';
+import { ConfirmProvider } from './components/common/ConfirmDialog';
 
 function MainAppContent() {
   const { currentUser, token, activeTab, selectedGroupId, activeModal, loadError, refreshAll } =
@@ -60,7 +61,9 @@ function MainAppContent() {
 export default function App() {
   return (
     <ExpenseProvider>
-      <MainAppContent />
+      <ConfirmProvider>
+        <MainAppContent />
+      </ConfirmProvider>
     </ExpenseProvider>
   );
 }

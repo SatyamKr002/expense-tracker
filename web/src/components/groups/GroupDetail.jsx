@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Plus, Receipt, Trash2, UserCheck, UserPlus, LogOut, Crown } from 'lucide-react';
+import { Plus, Receipt, Trash2, UserCheck, UserPlus, UserMinus, LogOut, Crown } from 'lucide-react';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney } from '../../utils/money';
 import { tileClass } from '../../utils/tiles';
 import ErrorBanner from '../common/ErrorBanner';
+import { useConfirm } from '../common/confirmContext';
 
 const TABS = [
   ['expenses', 'Expenses'],
@@ -27,6 +28,7 @@ export default function GroupDetail() {
     addMemberByEmail,
     removeMember,
   } = useExpense();
+  const confirm = useConfirm();
 
   const [activeSubTab, setActiveSubTab] = useState('expenses');
   const [error, setError] = useState('');
@@ -55,8 +57,15 @@ export default function GroupDetail() {
     }
   };
 
-  const handleDeleteExpense = (expense) => {
-    if (!window.confirm(`Delete "${expense.description}"? Balances will be recalculated.`)) return;
+  const handleDeleteExpense = async (expense) => {
+    const ok = await confirm({
+      title: 'Delete expense?',
+      message: `"${expense.description}" will be deleted for everyone in this group, and balances will be recalculated.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      icon: Trash2,
+    });
+    if (!ok) return;
     run(() => deleteExpense(group.id, expense.id));
   };
 
@@ -69,12 +78,26 @@ export default function GroupDetail() {
     });
   };
 
-  const handleRemoveMember = (member) => {
+  const handleRemoveMember = async (member) => {
     const leaving = member.userId === currentUserId;
-    const question = leaving
-      ? `Leave "${group.name}"?`
-      : `Remove ${member.name} from "${group.name}"?`;
-    if (!window.confirm(question)) return;
+    const ok = await confirm(
+      leaving
+        ? {
+            title: 'Leave group?',
+            message: `You'll no longer see "${group.name}" or its expenses.`,
+            confirmLabel: 'Leave',
+            danger: true,
+            icon: LogOut,
+          }
+        : {
+            title: `Remove ${member.name}?`,
+            message: `${member.name} will be removed from "${group.name}".`,
+            confirmLabel: 'Remove',
+            danger: true,
+            icon: UserMinus,
+          },
+    );
+    if (!ok) return;
     run(() => removeMember(group.id, member.userId));
   };
 

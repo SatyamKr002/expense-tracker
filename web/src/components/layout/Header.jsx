@@ -1,4 +1,5 @@
 import { useExpense } from '../../context/useExpense';
+import { useConfirm } from '../common/confirmContext';
 import { Sun, Moon, Maximize2, Minimize2, ChevronLeft, LogOut } from 'lucide-react';
 
 export default function Header() {
@@ -16,6 +17,18 @@ export default function Header() {
     getGroupById,
     activeTab,
   } = useExpense();
+
+  const confirm = useConfirm();
+
+  const handleSignOut = async () => {
+    const ok = await confirm({
+      title: 'Sign out?',
+      message: "You'll need to sign in again to see your expenses.",
+      confirmLabel: 'Sign out',
+      icon: LogOut,
+    });
+    if (ok) logoutUser();
+  };
 
   const activeGroup = selectedGroupId ? getGroupById(selectedGroupId) : null;
 
@@ -90,7 +103,7 @@ export default function Header() {
 
         {/* Logout */}
         {currentUser && (
-          <button className="icon-btn" onClick={logoutUser} title="Sign out" aria-label="Sign out">
+          <button className="icon-btn" onClick={handleSignOut} title="Sign out" aria-label="Sign out">
             <LogOut size={18} />
           </button>
         )}

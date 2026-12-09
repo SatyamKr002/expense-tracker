@@ -4,6 +4,7 @@ import { Trash2, PieChart, Utensils, Bus, ShoppingBag, ReceiptText, Tv, Tag } fr
 import { formatMoney, parseMoney } from '../../utils/money';
 import SmartExpenseInput from '../common/SmartExpenseInput';
 import ErrorBanner from '../common/ErrorBanner';
+import { useConfirm } from '../common/confirmContext';
 
 const CATEGORY_ICONS = {
   Food: Utensils,
@@ -27,6 +28,7 @@ export default function IndividualExpenses() {
     unsyncedPersonalCount,
     currency,
   } = useExpense();
+  const confirm = useConfirm();
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -67,7 +69,16 @@ export default function IndividualExpenses() {
     }
   };
 
-  const handleDelete = async (id) => {
+  const handleDelete = async (exp) => {
+    const ok = await confirm({
+      title: 'Delete expense?',
+      message: `"${exp.description}" will be removed from your personal expenses.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      icon: Trash2,
+    });
+    if (!ok) return;
+    const id = exp.id;
     setError('');
     setDeletingId(id);
     try {
@@ -297,7 +308,7 @@ export default function IndividualExpenses() {
               exp={exp}
               currency={currency}
               deleting={deletingId === exp.id}
-              onDelete={() => handleDelete(exp.id)}
+              onDelete={() => handleDelete(exp)}
             />
           ))
         )}
