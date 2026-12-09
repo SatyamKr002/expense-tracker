@@ -4,6 +4,7 @@ import confetti from 'canvas-confetti';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney, parseMoney } from '../../utils/money';
 import ErrorBanner from '../common/ErrorBanner';
+import Select from '../common/Select';
 
 export default function SettleUpModal() {
   const {
@@ -69,6 +70,11 @@ export default function SettleUpModal() {
     e.preventDefault();
     setError('');
 
+    if (!paidByUserId || !paidToUserId) {
+      setError('Choose who paid and who received the money.');
+      return;
+    }
+
     const amount = parseMoney(amountText);
     if (amount === null) {
       setError('Enter a positive amount with at most 2 decimal places.');
@@ -106,14 +112,13 @@ export default function SettleUpModal() {
         ) : (
           <form onSubmit={handleSubmit}>
             <div className="form-group">
-              <label className="form-label">Group</label>
-              <select className="form-select" value={groupId} onChange={(e) => changeGroup(e.target.value)} required>
-                {groups.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
+              <label className="form-label" htmlFor="settle-group">Group</label>
+              <Select
+                id="settle-group"
+                value={groupId}
+                onChange={changeGroup}
+                options={groups.map((g) => ({ value: g.id, label: g.name }))}
+              />
             </div>
 
             {debtors.length === 0 ? (
@@ -121,41 +126,31 @@ export default function SettleUpModal() {
             ) : (
               <>
                 <div className="form-group">
-                  <label className="form-label">Who paid?</label>
-                  <select
-                    className="form-select"
+                  <label className="form-label" htmlFor="settle-from">Who paid?</label>
+                  <Select
+                    id="settle-from"
+                    placeholder="Select payer"
                     value={paidByUserId}
-                    onChange={(e) => setPaidByUserId(e.target.value)}
-                    required
-                  >
-                    <option value="" disabled>
-                      Select payer
-                    </option>
-                    {debtors.map((m) => (
-                      <option key={m.userId} value={m.userId}>
-                        {label(m.userId)} — owes {formatMoney(currency, balances[m.userId])}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setPaidByUserId}
+                    options={debtors.map((m) => ({
+                      value: m.userId,
+                      label: `${label(m.userId)} — owes ${formatMoney(currency, balances[m.userId])}`,
+                    }))}
+                  />
                 </div>
 
                 <div className="form-group">
-                  <label className="form-label">Who received the money?</label>
-                  <select
-                    className="form-select"
+                  <label className="form-label" htmlFor="settle-to">Who received the money?</label>
+                  <Select
+                    id="settle-to"
+                    placeholder="Select receiver"
                     value={paidToUserId}
-                    onChange={(e) => setPaidToUserId(e.target.value)}
-                    required
-                  >
-                    <option value="" disabled>
-                      Select receiver
-                    </option>
-                    {creditors.map((m) => (
-                      <option key={m.userId} value={m.userId}>
-                        {label(m.userId)} — is owed {formatMoney(currency, balances[m.userId])}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setPaidToUserId}
+                    options={creditors.map((m) => ({
+                      value: m.userId,
+                      label: `${label(m.userId)} — is owed ${formatMoney(currency, balances[m.userId])}`,
+                    }))}
+                  />
                 </div>
 
                 <div className="form-group">

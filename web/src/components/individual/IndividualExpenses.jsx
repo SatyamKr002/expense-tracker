@@ -4,6 +4,8 @@ import { Trash2, PieChart, Utensils, Bus, ShoppingBag, ReceiptText, Tv, Tag } fr
 import { formatMoney, parseMoney } from '../../utils/money';
 import SmartExpenseInput from '../common/SmartExpenseInput';
 import ErrorBanner from '../common/ErrorBanner';
+import Select from '../common/Select';
+import DatePicker from '../common/DatePicker';
 import { useConfirm } from '../common/confirmContext';
 
 const CATEGORY_ICONS = {
@@ -224,17 +226,12 @@ export default function IndividualExpenses() {
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginBottom: '10px' }}>
-            <select
-              className="form-select"
+            <Select
+              ariaLabel="Category"
               value={category}
-              onChange={(e) => setCategory(e.target.value)}
-            >
-              {categories.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
+              onChange={setCategory}
+              options={categories.map((cat) => ({ value: cat, label: cat, icon: CATEGORY_ICONS[cat] ?? Tag }))}
+            />
             <input
               type="text"
               className="form-input"
@@ -244,15 +241,9 @@ export default function IndividualExpenses() {
             />
           </div>
 
-          <input
-            type="date"
-            className="form-input"
-            aria-label="Date"
-            value={date}
-            max={todayLocal()}
-            onChange={(e) => setDate(e.target.value)}
-            style={{ marginBottom: '10px' }}
-          />
+          <div style={{ marginBottom: '10px' }}>
+            <DatePicker ariaLabel="Date" value={date} max={todayLocal()} onChange={setDate} />
+          </div>
 
           <ErrorBanner message={error} />
 

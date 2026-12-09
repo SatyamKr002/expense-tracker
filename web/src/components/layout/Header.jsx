@@ -1,5 +1,6 @@
 import { useExpense } from '../../context/useExpense';
 import { useConfirm } from '../common/confirmContext';
+import Select from '../common/Select';
 import { Sun, Moon, Maximize2, Minimize2, ChevronLeft, LogOut } from 'lucide-react';
 
 export default function Header() {
@@ -67,18 +68,14 @@ export default function Header() {
       <div className="header-actions">
         {/* Currency Switcher */}
         {currentUser && (
-        <select
-          className="form-select select-compact"
-          aria-label="Currency"
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value)}
-        >
-          {currencies.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
+          <Select
+            size="compact"
+            align="end"
+            ariaLabel="Currency"
+            value={currency}
+            onChange={setCurrency}
+            options={currencies.map((c) => ({ value: c, label: c }))}
+          />
         )}
 
         {/* Theme Switcher */}
