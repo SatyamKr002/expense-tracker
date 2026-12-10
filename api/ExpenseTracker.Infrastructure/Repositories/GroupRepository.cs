@@ -35,5 +35,7 @@ namespace ExpenseTracker.Infrastructure.Repositories
         {
             await _dbContext.Groups.AddAsync(group, cancellationToken);
         }
+
+        public void Remove(Group group) => _dbContext.Groups.Remove(group);
     }
 }

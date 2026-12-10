@@ -65,6 +65,13 @@ internal sealed class FakeGroupRepository(FakeStore store) : IGroupRepository
         store.Groups.Add(group);
         return Task.CompletedTask;
     }
+
+    public void Remove(Group group)
+    {
+        store.Groups.Remove(group);
+        store.Expenses.RemoveAll(x => x.GroupId == group.Id);
+        store.Settlements.RemoveAll(x => x.GroupId == group.Id);
+    }
 }
 
 internal sealed class FakeExpenseRepository(FakeStore store) : IExpenseRepository

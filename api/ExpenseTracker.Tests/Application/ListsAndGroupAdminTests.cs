@@ -1,12 +1,14 @@
 using ExpenseTracker.Application.Common.Exceptions;
 using ExpenseTracker.Application.Common.Paging;
 using ExpenseTracker.Application.Features.Expenses.GetGroupExpenses;
+using ExpenseTracker.Application.Features.Groups.DeleteGroup;
 using ExpenseTracker.Application.Features.Groups.GetGroup;
+using ExpenseTracker.Application.Features.Groups.RenameGroup;
+using ExpenseTracker.Application.Features.PersonalExpenses;
+using ExpenseTracker.Application.Features.Settlements.DeleteSettlement;
 using ExpenseTracker.Domain.Entities;
 using ExpenseTracker.Domain.Enums;
 using ExpenseTracker.Domain.Exceptions;
-using ExpenseTracker.Application.Features.PersonalExpenses;
-using ExpenseTracker.Application.Features.Settlements.DeleteSettlement;
 
 namespace ExpenseTracker.Tests.Application;
 
@@ -51,7 +53,6 @@ public class ListsAndGroupAdminTests
 
     private void AddPersonal(User user, string description, decimal amount, string category, DateOnly date, string? notes = null) =>
         _store.PersonalExpenses.Add(new PersonalExpense(user.Id, description, amount, category, notes, date, DateOnly.MaxValue));
-
 
     [Fact]
     public async Task Group_expenses_come_in_pages()
@@ -175,5 +176,58 @@ public class ListsAndGroupAdminTests
 
         await Assert.ThrowsAsync<ForbiddenException>(() => DeleteSettlement().HandleAsync(new(s.Id)));
         Assert.Single(_store.Settlements);
+    }
+
+    private RenameGroupHandler Rename() => new(new FakeGroupRepository(_store), _currentUser, _store);
+
+    private DeleteGroupHandler DeleteGroup() => new(
+        new FakeGroupRepository(_store), new FakeExpenseRepository(_store),
+        new FakeSettlementRepository(_store), _currentUser, _store);
+
+    [Fact]
+    public async Task Creator_can_rename_group()
+    {
+        await Rename().HandleAsync(new(_group.Id, "  Goa 2026 "));
+        Assert.Equal("Goa 2026", _group.Name);
+    }
+
+    [Fact]
+    public async Task Rename_rules()
+    {
+        await Assert.ThrowsAsync<GroupValidationException>(() => Rename().HandleAsync(new(_group.Id, "   ")));
+        await Assert.ThrowsAsync<GroupValidationException>(() => Rename().HandleAsync(new(_group.Id, new string('x', 151))));
+
+        _currentUser.UserId = _bob.Id;
+        await Assert.ThrowsAsync<ForbiddenException>(() => Rename().HandleAsync(new(_group.Id, "Bob's group")));
+        Assert.Equal("Trip", _group.Name);
+    }
+
+    [Fact]
+    public async Task Settled_group_can_be_deleted_with_everything_in_it()
+    {
+        AddExpense(_alice.Id, 100m, _alice.Id, _bob.Id);
+        AddSettlement(_bob.Id, _alice.Id, 50m);
+
+        await DeleteGroup().HandleAsync(new(_group.Id));
+
+        Assert.Empty(_store.Groups);
+        Assert.Empty(_store.Expenses);
+        Assert.Empty(_store.Settlements);
+    }
+
+    [Fact]
+    public async Task Group_with_open_debts_cannot_be_deleted()
+    {
+        AddExpense(_alice.Id, 100m, _alice.Id, _bob.Id);
+
+        await Assert.ThrowsAsync<ConflictException>(() => DeleteGroup().HandleAsync(new(_group.Id)));
+        Assert.Single(_store.Groups);
+    }
+
+    [Fact]
+    public async Task Only_creator_can_delete_group()
+    {
+        _currentUser.UserId = _bob.Id;
+        await Assert.ThrowsAsync<ForbiddenException>(() => DeleteGroup().HandleAsync(new(_group.Id)));
     }
 }
