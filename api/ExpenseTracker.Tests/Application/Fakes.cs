@@ -65,6 +65,13 @@ internal sealed class FakeGroupRepository(FakeStore store) : IGroupRepository
         store.Groups.Add(group);
         return Task.CompletedTask;
     }
+
+    public void Remove(Group group)
+    {
+        store.Groups.Remove(group);
+        store.Expenses.RemoveAll(x => x.GroupId == group.Id);
+        store.Settlements.RemoveAll(x => x.GroupId == group.Id);
+    }
 }
 
 internal sealed class FakeExpenseRepository(FakeStore store) : IExpenseRepository
@@ -75,11 +82,29 @@ internal sealed class FakeExpenseRepository(FakeStore store) : IExpenseRepositor
     public Task<IReadOnlyList<Expense>> GetByGroupIdAsync(Guid groupId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Expense>>(store.Expenses.Where(x => x.GroupId == groupId).ToList());
 
+    public Task<(IReadOnlyList<Expense> Items, int TotalCount)> GetPageByGroupIdAsync(
+        Guid groupId, int skip, int take, CancellationToken ct = default)
+    {
+        var all = store.Expenses.Where(x => x.GroupId == groupId)
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToList();
+        return Task.FromResult<(IReadOnlyList<Expense>, int)>((all.Skip(skip).Take(take).ToList(), all.Count));
+    }
+
+    public Task<(int Count, decimal Total)> GetTotalsByGroupIdAsync(Guid groupId, CancellationToken ct = default)
+    {
+        var all = store.Expenses.Where(x => x.GroupId == groupId).ToList();
+        return Task.FromResult((all.Count, all.Sum(x => x.Amount)));
+    }
+
     public Task AddAsync(Expense expense, CancellationToken ct = default)
     {
         store.Expenses.Add(expense);
         return Task.CompletedTask;
     }
+
+    public Task<Expense?> GetForUpdateAsync(Guid id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+
+    public void Update(Expense expense) { }
 
     public void Remove(Expense expense) => store.Expenses.Remove(expense);
 }
@@ -89,11 +114,16 @@ internal sealed class FakeSettlementRepository(FakeStore store) : ISettlementRep
     public Task<IReadOnlyList<Settlement>> GetByGroupIdAsync(Guid groupId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Settlement>>(store.Settlements.Where(x => x.GroupId == groupId).ToList());
 
+    public Task<Settlement?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(store.Settlements.FirstOrDefault(x => x.Id == id));
+
     public Task AddAsync(Settlement settlement, CancellationToken ct = default)
     {
         store.Settlements.Add(settlement);
         return Task.CompletedTask;
     }
+
+    public void Remove(Settlement settlement) => store.Settlements.Remove(settlement);
 }
 
 internal sealed class FakeRefreshTokenRepository(FakeStore store) : IRefreshTokenRepository
@@ -133,11 +163,35 @@ internal sealed class FakePasswordHasher : IPasswordHasher
 
 internal sealed class FakePersonalExpenseRepository(FakeStore store) : IPersonalExpenseRepository
 {
-    public Task<IReadOnlyList<PersonalExpense>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<PersonalExpense>>(store.PersonalExpenses
+    public Task<(IReadOnlyList<PersonalExpense> Items, int TotalCount)> GetPageAsync(
+        Guid userId, PersonalExpenseFilter filter, int skip, int take, CancellationToken ct = default)
+    {
+        var all = store.PersonalExpenses
             .Where(x => x.UserId == userId)
-            .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt)
+            .Where(x => filter.Category == null || x.Category == filter.Category)
+            .Where(x => filter.From == null || x.Date >= filter.From)
+            .Where(x => filter.Until == null || x.Date < filter.Until)
+            .Where(x => filter.Search == null
+                || x.Description.Contains(filter.Search, StringComparison.OrdinalIgnoreCase)
+                || (x.Notes ?? "").Contains(filter.Search, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+            .ToList();
+        return Task.FromResult<(IReadOnlyList<PersonalExpense>, int)>((all.Skip(skip).Take(take).ToList(), all.Count));
+    }
+
+    public Task<IReadOnlyList<PersonalExpenseMonthTotal>> GetMonthTotalsAsync(
+        Guid userId, DateOnly from, DateOnly until, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<PersonalExpenseMonthTotal>>(store.PersonalExpenses
+            .Where(x => x.UserId == userId && x.Date >= from && x.Date < until)
+            .GroupBy(x => (x.Date.Year, x.Date.Month, x.Category))
+            .Select(g => new PersonalExpenseMonthTotal(g.Key.Year, g.Key.Month, g.Key.Category, g.Sum(x => x.Amount), g.Count()))
             .ToList());
+
+    public Task<(int Count, decimal Total)> GetAllTimeTotalsAsync(Guid userId, CancellationToken ct = default)
+    {
+        var mine = store.PersonalExpenses.Where(x => x.UserId == userId).ToList();
+        return Task.FromResult((mine.Count, mine.Sum(x => x.Amount)));
+    }
 
     public Task<PersonalExpense?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(store.PersonalExpenses.FirstOrDefault(x => x.Id == id));

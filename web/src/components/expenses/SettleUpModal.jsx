@@ -13,6 +13,8 @@ export default function SettleUpModal() {
     currentUserId,
     currency,
     addSettlement,
+    deleteSettlement,
+    showToast,
     closeModal,
     modalData,
     getGroupById,
@@ -83,9 +85,21 @@ export default function SettleUpModal() {
 
     setBusy(true);
     try {
-      await addSettlement(groupId, { paidByUserId, paidToUserId, amount });
+      const created = await addSettlement(groupId, { paidByUserId, paidToUserId, amount });
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
       closeModal();
+      showToast({
+        message: `Payment of ${formatMoney(currency, amount)} recorded`,
+        actionLabel: 'Undo',
+        onAction: async () => {
+          try {
+            await deleteSettlement(groupId, created.id);
+            showToast({ message: 'Payment removed', duration: 3000 });
+          } catch (err) {
+            showToast({ message: `Couldn't undo: ${err.message}`, duration: 5000 });
+          }
+        },
+      });
     } catch (err) {
       setError(err.message);
     } finally {

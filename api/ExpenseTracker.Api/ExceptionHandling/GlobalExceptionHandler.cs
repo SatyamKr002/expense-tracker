@@ -114,6 +114,7 @@ namespace ExpenseTracker.Api.ExceptionHandling
 
             await httpContext.Response.WriteAsJsonAsync(
                 problemDetails,
+                problemDetails.GetType(),
                 cancellationToken);
 
             return true;

@@ -4,6 +4,8 @@ using ExpenseTracker.Application.Features.Groups.CreateGroup;
 using ExpenseTracker.Application.Features.Groups.GetGroup;
 using ExpenseTracker.Application.Features.Groups.GetUserGroups;
 using ExpenseTracker.Application.Features.Groups.RemoveMember;
+using ExpenseTracker.Application.Features.Groups.RenameGroup;
+using ExpenseTracker.Application.Features.Groups.DeleteGroup;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,19 +21,42 @@ namespace ExpenseTracker.Api.Controllers
         private readonly RemoveMemberHandler _removeMemberHandler;
         private readonly GetGroupHandler _getGroupHandler;
         private readonly GetUserGroupsHandler _getUserGroupsHandler;
+        private readonly RenameGroupHandler _renameGroupHandler;
+        private readonly DeleteGroupHandler _deleteGroupHandler;
 
         public GroupsController(
             CreateGroupHandler createGroupHandler,
             AddMemberHandler addMemberHandler,
             RemoveMemberHandler removeMemberHandler,
             GetGroupHandler getGroupHandler,
-            GetUserGroupsHandler getUserGroupsHandler)
+            GetUserGroupsHandler getUserGroupsHandler,
+            RenameGroupHandler renameGroupHandler,
+            DeleteGroupHandler deleteGroupHandler)
         {
             _createGroupHandler = createGroupHandler;
             _addMemberHandler = addMemberHandler;
             _removeMemberHandler = removeMemberHandler;
             _getGroupHandler = getGroupHandler;
             _getUserGroupsHandler = getUserGroupsHandler;
+            _renameGroupHandler = renameGroupHandler;
+            _deleteGroupHandler = deleteGroupHandler;
+        }
+
+        [HttpPut("{groupId:guid}")]
+        public async Task<IActionResult> Rename(
+            Guid groupId,
+            RenameGroupRequest request,
+            CancellationToken cancellationToken)
+        {
+            await _renameGroupHandler.HandleAsync(new RenameGroupCommand(groupId, request.Name), cancellationToken);
+            return NoContent();
+        }
+
+        [HttpDelete("{groupId:guid}")]
+        public async Task<IActionResult> Delete(Guid groupId, CancellationToken cancellationToken)
+        {
+            await _deleteGroupHandler.HandleAsync(new DeleteGroupCommand(groupId), cancellationToken);
+            return NoContent();
         }
 
         /// <summary>Groups the signed-in user belongs to.</summary>

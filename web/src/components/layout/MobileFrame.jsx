@@ -2,6 +2,7 @@ import { useExpense } from '../../context/useExpense';
 import Header from './Header';
 import BottomNav from './BottomNav';
 import { ConfirmDialogHost } from '../common/ConfirmDialog';
+import ToastHost from '../common/Toast';
 
 export default function MobileFrame({ children }) {
   const { isMobileFrame, currentUser, token } = useExpense();
@@ -21,6 +22,7 @@ export default function MobileFrame({ children }) {
         </div>
         {signedIn && <div className="nav-blur" aria-hidden="true" />}
         {signedIn && <BottomNav />}
+        {signedIn && <ToastHost />}
         <ConfirmDialogHost />
       </div>
     </div>

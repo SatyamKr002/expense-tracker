@@ -11,5 +11,7 @@ namespace ExpenseTracker.Application.Features.Groups.GetGroup
         string Name,
         Guid CreatedByUserId,
         DateTime CreatedAt,
-        IReadOnlyCollection<GroupMemberResult> Members);
+        IReadOnlyCollection<GroupMemberResult> Members,
+        int ExpenseCount,
+        decimal TotalSpent);
 }

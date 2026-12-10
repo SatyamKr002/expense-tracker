@@ -37,6 +37,22 @@ namespace ExpenseTracker.Domain.Entities
             AddMember(createdByUserId);
         }
 
+        public const int NameMaxLength = 150;
+
+        public void Rename(string name)
+        {
+            name = name?.Trim() ?? string.Empty;
+
+            if (name.Length == 0)
+                throw new GroupValidationException("Group name is required.");
+
+            if (name.Length > NameMaxLength)
+                throw new GroupValidationException(
+                    $"Group name can be at most {NameMaxLength} characters.");
+
+            Name = name;
+        }
+
         public void AddMember(Guid userId)
         {
             if(userId == Guid.Empty)

@@ -1,6 +1,7 @@
 ﻿using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Application.Abstractions.Persistence;
 using ExpenseTracker.Application.Common.Exceptions;
+using ExpenseTracker.Application.Common.Paging;
 using ExpenseTracker.Application.Features.Expenses.GetExpense;
 using System;
 using System.Collections.Generic;
@@ -23,7 +24,7 @@ namespace ExpenseTracker.Application.Features.Expenses.GetGroupExpenses
             _currentUser = currentUser;
         }
 
-        public async Task<IReadOnlyList<GetExpenseResult>> HandleAsync(
+        public async Task<PagedResult<GetExpenseResult>> HandleAsync(
         GetGroupExpensesQuery query,
         CancellationToken cancellationToken = default)
         {
@@ -45,12 +46,14 @@ namespace ExpenseTracker.Application.Features.Expenses.GetGroupExpenses
                     "You are not a member of this group.");
             }
 
-            var expenses =
-                await _expenseRepository.GetByGroupIdAsync(
+            var (expenses, totalCount) =
+                await _expenseRepository.GetPageByGroupIdAsync(
                     query.GroupId,
+                    query.Page.Skip,
+                    query.Page.PageSize,
                     cancellationToken);
 
-            return expenses
+            var items = expenses
                 .Select(expense => new GetExpenseResult(
                     expense.Id,
                     expense.GroupId,
@@ -65,6 +68,8 @@ namespace ExpenseTracker.Application.Features.Expenses.GetGroupExpenses
                             x.Amount))
                         .ToList()))
                 .ToList();
+
+            return new PagedResult<GetExpenseResult>(items, query.Page.Page, query.Page.PageSize, totalCount);
         }
 
     }

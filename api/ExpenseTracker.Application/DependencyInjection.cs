@@ -8,6 +8,7 @@ using ExpenseTracker.Application.Features.Balances.GetGroupBalances;
 using ExpenseTracker.Application.Features.Expenses.CreateExpense;
 using ExpenseTracker.Application.Features.Expenses.GetExpense;
 using ExpenseTracker.Application.Features.Expenses.GetGroupExpenses;
+using ExpenseTracker.Application.Features.Expenses.UpdateExpense;
 using ExpenseTracker.Application.Features.Groups.AddMember;
 using ExpenseTracker.Application.Features.Groups.CreateGroup;
 using ExpenseTracker.Application.Features.Groups.GetGroup;
@@ -16,6 +17,9 @@ using ExpenseTracker.Application.Features.Settlements.CreateSettlement;
 using ExpenseTracker.Application.Features.Settlements.GetGroupSettlements;
 using ExpenseTracker.Application.Features.Expenses.DeleteExpense;
 using ExpenseTracker.Application.Features.Groups.RemoveMember;
+using ExpenseTracker.Application.Features.Groups.RenameGroup;
+using ExpenseTracker.Application.Features.Groups.DeleteGroup;
+using ExpenseTracker.Application.Features.Settlements.DeleteSettlement;
 using ExpenseTracker.Application.Features.PersonalExpenses;
 using ExpenseTracker.Application.Features.Users.GetCurrentUser;
 using ExpenseTracker.Application.Features.Users.LookupUser;
@@ -50,7 +54,13 @@ namespace ExpenseTracker.Application
             services.AddScoped<ParseExpenseHandler>();
             services.AddScoped<CreatePersonalExpenseHandler>();
             services.AddScoped<GetMyPersonalExpensesHandler>();
+            services.AddScoped<UpdatePersonalExpenseHandler>();
             services.AddScoped<DeletePersonalExpenseHandler>();
+            services.AddScoped<UpdateExpenseHandler>();
+            services.AddScoped<GetPersonalSummaryHandler>();
+            services.AddScoped<DeleteSettlementHandler>();
+            services.AddScoped<RenameGroupHandler>();
+            services.AddScoped<DeleteGroupHandler>();
 
             return services;
         }

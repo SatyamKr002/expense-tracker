@@ -157,12 +157,31 @@ export const addGroupMemberApi = (groupId, userId) =>
 export const removeGroupMemberApi = (groupId, userId) =>
   apiFetch(`/groups/${groupId}/members/${userId}`, { method: 'DELETE' });
 
+export const renameGroupApi = (groupId, name) =>
+  apiFetch(`/groups/${groupId}`, { method: 'PUT', body: { name } });
+
+export const deleteGroupApi = (groupId) => apiFetch(`/groups/${groupId}`, { method: 'DELETE' });
+
+const query = (params) => {
+  const q = new URLSearchParams();
+  Object.entries(params).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== '') q.set(k, String(v));
+  });
+  const s = q.toString();
+  return s ? `?${s}` : '';
+};
+
 // Expenses
-export const fetchGroupExpensesApi = (groupId) => apiFetch(`/groups/${groupId}/expenses`);
+export const fetchGroupExpensesApi = (groupId, { page = 1, pageSize = 20 } = {}) =>
+  apiFetch(`/groups/${groupId}/expenses${query({ page, pageSize })}`);
 
 /** payload: { paidByUserId, description, amount, splitType: 'Equal'|'Exact'|'Percentage'|'Shares', participants: [{ userId, value? }] (value: amount, % or shares) } */
 export const createExpenseApi = (groupId, payload) =>
   apiFetch(`/groups/${groupId}/expenses`, { method: 'POST', body: payload });
+
+/** Same payload as createExpenseApi; the group can't change. */
+export const updateExpenseApi = (expenseId, payload) =>
+  apiFetch(`/expenses/${expenseId}`, { method: 'PUT', body: payload });
 
 export const deleteExpenseApi = (expenseId) =>
   apiFetch(`/expenses/${expenseId}`, { method: 'DELETE' });
@@ -176,12 +195,26 @@ export const fetchGroupSettlementsApi = (groupId) => apiFetch(`/groups/${groupId
 export const createSettlementApi = (groupId, payload) =>
   apiFetch(`/groups/${groupId}/settlements`, { method: 'POST', body: payload });
 
+export const deleteSettlementApi = (settlementId) =>
+  apiFetch(`/settlements/${settlementId}`, { method: 'DELETE' });
+
 // Personal expenses (only the signed-in user's)
-export const fetchPersonalExpensesApi = () => apiFetch('/personal-expenses');
+/**
+ * filters: { page, pageSize, category, month: 'yyyy-MM', search }
+ * Returns { items, page, pageSize, totalCount, hasMore }, newest date first.
+ */
+export const fetchPersonalExpensesApi = (filters = {}) => apiFetch(`/personal-expenses${query(filters)}`);
+
+export const fetchPersonalSummaryApi = (month, months = 6) =>
+  apiFetch(`/personal-expenses/summary${query({ month, months })}`);
 
 /** payload: { description, amount, category, notes?, date?: 'yyyy-MM-dd' } */
 export const createPersonalExpenseApi = (payload) =>
   apiFetch('/personal-expenses', { method: 'POST', body: payload });
+
+/** payload: { description, amount, category, notes?, date: 'yyyy-MM-dd' } */
+export const updatePersonalExpenseApi = (id, payload) =>
+  apiFetch(`/personal-expenses/${id}`, { method: 'PUT', body: payload });
 
 export const deletePersonalExpenseApi = (id) =>
   apiFetch(`/personal-expenses/${id}`, { method: 'DELETE' });

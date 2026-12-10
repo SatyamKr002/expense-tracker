@@ -28,6 +28,14 @@ namespace ExpenseTracker.Infrastructure.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public Task<Settlement?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default) =>
+            _dbContext.Settlements.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        public void Remove(Settlement settlement) =>
+            _dbContext.Settlements.Remove(settlement);
+
         public async Task AddAsync(
             Settlement settlement,
             CancellationToken cancellationToken = default)

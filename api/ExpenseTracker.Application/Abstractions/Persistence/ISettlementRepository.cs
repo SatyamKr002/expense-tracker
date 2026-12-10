@@ -11,8 +11,14 @@ namespace ExpenseTracker.Application.Abstractions.Persistence
             Guid groupId,
             CancellationToken cancellationToken = default);
 
+        Task<Settlement?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default);
+
         Task AddAsync(
             Settlement settlement,
             CancellationToken cancellationToken = default);
+
+        void Remove(Settlement settlement);
     }
 }

@@ -44,6 +44,30 @@ namespace ExpenseTracker.Domain.Entities
             if (userId == Guid.Empty)
                 throw new ArgumentException("User is required.", nameof(userId));
 
+            Id = Guid.NewGuid();
+            UserId = userId;
+            CreatedAt = DateTime.UtcNow;
+
+            SetDetails(description, amount, category, notes, date, latestAllowedDate);
+        }
+
+        public void Update(
+            string description,
+            decimal amount,
+            string category,
+            string? notes,
+            DateOnly date,
+            DateOnly latestAllowedDate) =>
+            SetDetails(description, amount, category, notes, date, latestAllowedDate);
+
+        private void SetDetails(
+            string description,
+            decimal amount,
+            string category,
+            string? notes,
+            DateOnly date,
+            DateOnly latestAllowedDate)
+        {
             description = description?.Trim() ?? string.Empty;
 
             if (description.Length == 0)
@@ -71,14 +95,11 @@ namespace ExpenseTracker.Domain.Entities
             if (date < MinDate || date > latestAllowedDate)
                 throw new ExpenseValidationException("Date cannot be in the future or before the year 2000.");
 
-            Id = Guid.NewGuid();
-            UserId = userId;
             Description = description;
             Amount = amount;
             Category = normalizedCategory;
             Notes = notes;
             Date = date;
-            CreatedAt = DateTime.UtcNow;
         }
     }
 }

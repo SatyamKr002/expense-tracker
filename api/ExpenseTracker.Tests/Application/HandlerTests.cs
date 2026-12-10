@@ -168,7 +168,7 @@ public class HandlerTests
     public async Task Group_details_include_member_names()
     {
         var handler = new GetGroupHandler(
-            new FakeGroupRepository(_store), new FakeUserRepository(_store), _currentUser);
+            new FakeGroupRepository(_store), new FakeUserRepository(_store), new FakeExpenseRepository(_store), _currentUser);
 
         var result = await handler.HandleAsync(new GetGroupQuery(_group.Id));
 
