@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Receipt, Trash2, UserCheck, UserPlus, UserMinus, LogOut, Crown } from 'lucide-react';
+import { Plus, Receipt, Trash2, UserCheck, UserPlus, UserMinus, LogOut, Crown, ChevronRight } from 'lucide-react';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney } from '../../utils/money';
 import { tileClass } from '../../utils/tiles';
@@ -24,7 +24,6 @@ export default function GroupDetail() {
     currency,
     currentUserId,
     openModal,
-    deleteExpense,
     addMemberByEmail,
     removeMember,
   } = useExpense();
@@ -55,18 +54,6 @@ export default function GroupDetail() {
     } finally {
       setBusy(false);
     }
-  };
-
-  const handleDeleteExpense = async (expense) => {
-    const ok = await confirm({
-      title: 'Delete expense?',
-      message: `"${expense.description}" will be deleted for everyone in this group, and balances will be recalculated.`,
-      confirmLabel: 'Delete',
-      danger: true,
-      icon: Trash2,
-    });
-    if (!ok) return;
-    run(() => deleteExpense(group.id, expense.id));
   };
 
   const handleAddMember = (e) => {
@@ -172,10 +159,21 @@ export default function GroupDetail() {
               const payer = getUserById(exp.paidByUserId);
               const mySplit = exp.splits.find((s) => s.userId === currentUserId);
               const isPayer = exp.paidByUserId === currentUserId;
-              const canDelete = isPayer || isCreator;
+              // Same rule as the server: the payer or the group creator.
+              const canEdit = isPayer || isCreator;
+              const Row = canEdit ? 'button' : 'div';
 
               return (
-                <div key={exp.id} className="group-card">
+                <Row
+                  key={exp.id}
+                  {...(canEdit && {
+                    type: 'button',
+                    className: 'group-card clickable row-btn',
+                    onClick: () => openModal('addExpense', { groupId: group.id, expense: exp }),
+                    'aria-label': `Edit ${exp.description}, ${formatMoney(currency, exp.amount)}`,
+                  })}
+                  {...(!canEdit && { className: 'group-card' })}
+                >
                   <div className="group-icon">
                     <Receipt size={20} />
                   </div>
@@ -201,19 +199,9 @@ export default function GroupDetail() {
                     ) : (
                       <div className="balance-tag">not involved</div>
                     )}
-                    {canDelete && (
-                      <button
-                        className="icon-btn sm"
-                        onClick={() => handleDeleteExpense(exp)}
-                        disabled={busy}
-                        title="Delete expense"
-                        aria-label={`Delete ${exp.description}`}
-                      >
-                        <Trash2 size={14} color="var(--text-secondary)" />
-                      </button>
-                    )}
+                    {canEdit && <ChevronRight size={18} className="row-chevron" aria-hidden="true" />}
                   </div>
-                </div>
+                </Row>
               );
             })
           )}

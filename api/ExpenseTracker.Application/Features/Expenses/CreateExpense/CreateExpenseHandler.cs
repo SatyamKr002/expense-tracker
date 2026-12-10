@@ -1,9 +1,8 @@
 using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Application.Abstractions.Persistence;
 using ExpenseTracker.Application.Common.Exceptions;
+using ExpenseTracker.Application.Features.Expenses.Common;
 using ExpenseTracker.Domain.Entities;
-using ExpenseTracker.Domain.Enums;
-using ExpenseTracker.Domain.Services;
 
 namespace ExpenseTracker.Application.Features.Expenses.CreateExpense
 {
@@ -39,36 +38,12 @@ namespace ExpenseTracker.Application.Features.Expenses.CreateExpense
             if (!group.HasMember(_currentUser.UserId))
                 throw new ForbiddenException("You are not a member of this group.");
 
-            if (!group.HasMember(command.PaidByUserId))
-                throw Invalid("paidByUserId", "Payer must be a member of the group.");
-
-            if (command.Participants.Count == 0)
-                throw Invalid("participants", "At least one participant is required.");
-
-            if (command.Participants.GroupBy(x => x.UserId).Any(x => x.Count() > 1))
-                throw Invalid("participants", "An expense cannot contain duplicate participants.");
-
-            if (command.Participants.Any(x => !group.HasMember(x.UserId)))
-                throw Invalid("participants", "Every participant must be a member of the group.");
-
-            var participants = command.Participants
-                .Select(x => (x.UserId, x.Value))
-                .ToList();
-
-            var shares = command.SplitType switch
-            {
-                SplitType.Equal => SplitCalculator.Equal(
-                    command.Amount,
-                    participants.Select(x => x.UserId).ToList()),
-
-                SplitType.Exact => SplitCalculator.Exact(command.Amount, participants),
-
-                SplitType.Percentage => SplitCalculator.Percentage(command.Amount, participants),
-
-                SplitType.Shares => SplitCalculator.Shares(command.Amount, participants),
-
-                _ => throw Invalid("splitType", "Unsupported split type.")
-            };
+            var shares = ExpenseShares.Calculate(
+                group,
+                command.PaidByUserId,
+                command.Amount,
+                command.SplitType,
+                command.Participants);
 
             var expense = new Expense(
                 command.GroupId,
@@ -97,8 +72,5 @@ namespace ExpenseTracker.Application.Features.Expenses.CreateExpense
                     .Select(x => new ExpenseSplitResult(x.UserId, x.Amount))
                     .ToList());
         }
-
-        private static ValidationException Invalid(string field, string message) =>
-            new(new Dictionary<string, string[]> { [field] = [message] });
     }
 }

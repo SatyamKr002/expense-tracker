@@ -27,6 +27,57 @@ namespace ExpenseTracker.Domain.Entities
             if (groupId == Guid.Empty)
                 throw new ArgumentException("Group is required.", nameof(groupId));
 
+            ValidateDetails(paidByUserId, description, amount);
+
+            Id = Guid.NewGuid();
+            GroupId = groupId;
+            PaidByUserId = paidByUserId;
+            Description = description;
+            Amount = amount;
+            SplitType = splitType;
+            CreatedAt = DateTime.UtcNow;
+        }
+
+        public void Update(
+            Guid paidByUserId,
+            string description,
+            decimal amount,
+            SplitType splitType,
+            IReadOnlyCollection<(Guid UserId, decimal Amount)> shares)
+        {
+            ValidateDetails(paidByUserId, description, amount);
+
+            if (shares.Count == 0)
+                throw new InvalidSplitException("Expense must contain at least one split.");
+
+            if (shares.GroupBy(x => x.UserId).Any(x => x.Count() > 1))
+                throw new InvalidSplitException("Duplicate participant detected.");
+
+            if (shares.Sum(x => x.Amount) != amount)
+                throw new ExpenseValidationException(
+                    "Expense amount must equal the total of all splits.");
+
+            PaidByUserId = paidByUserId;
+            Description = description;
+            Amount = amount;
+            SplitType = splitType;
+
+            var newAmounts = shares.ToDictionary(x => x.UserId, x => x.Amount);
+
+            _splits.RemoveAll(x => !newAmounts.ContainsKey(x.UserId));
+
+            foreach (var split in _splits)
+                split.ChangeAmount(newAmounts[split.UserId]);
+
+            foreach (var (userId, share) in shares)
+            {
+                if (!_splits.Any(x => x.UserId == userId))
+                    _splits.Add(new ExpenseSplit(Id, userId, share));
+            }
+        }
+
+        private static void ValidateDetails(Guid paidByUserId, string description, decimal amount)
+        {
             if (paidByUserId == Guid.Empty)
                 throw new ArgumentException("Payer is required.", nameof(paidByUserId));
 
@@ -40,14 +91,6 @@ namespace ExpenseTracker.Domain.Entities
             if (!Money.HasValidScale(amount))
                 throw new ExpenseValidationException(
                     "Expense amount can have at most two decimal places.");
-
-            Id = Guid.NewGuid();
-            GroupId = groupId;
-            PaidByUserId = paidByUserId;
-            Description = description;
-            Amount = amount;
-            SplitType = splitType;
-            CreatedAt = DateTime.UtcNow;
         }
 
         public void AddSplit(

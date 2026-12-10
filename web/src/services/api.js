@@ -164,6 +164,10 @@ export const fetchGroupExpensesApi = (groupId) => apiFetch(`/groups/${groupId}/e
 export const createExpenseApi = (groupId, payload) =>
   apiFetch(`/groups/${groupId}/expenses`, { method: 'POST', body: payload });
 
+/** Same payload as createExpenseApi; the group can't change. */
+export const updateExpenseApi = (expenseId, payload) =>
+  apiFetch(`/expenses/${expenseId}`, { method: 'PUT', body: payload });
+
 export const deleteExpenseApi = (expenseId) =>
   apiFetch(`/expenses/${expenseId}`, { method: 'DELETE' });
 
@@ -182,6 +186,10 @@ export const fetchPersonalExpensesApi = () => apiFetch('/personal-expenses');
 /** payload: { description, amount, category, notes?, date?: 'yyyy-MM-dd' } */
 export const createPersonalExpenseApi = (payload) =>
   apiFetch('/personal-expenses', { method: 'POST', body: payload });
+
+/** payload: { description, amount, category, notes?, date: 'yyyy-MM-dd' } */
+export const updatePersonalExpenseApi = (id, payload) =>
+  apiFetch(`/personal-expenses/${id}`, { method: 'PUT', body: payload });
 
 export const deletePersonalExpenseApi = (id) =>
   apiFetch(`/personal-expenses/${id}`, { method: 'DELETE' });

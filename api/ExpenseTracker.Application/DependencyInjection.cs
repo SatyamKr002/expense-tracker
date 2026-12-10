@@ -8,6 +8,7 @@ using ExpenseTracker.Application.Features.Balances.GetGroupBalances;
 using ExpenseTracker.Application.Features.Expenses.CreateExpense;
 using ExpenseTracker.Application.Features.Expenses.GetExpense;
 using ExpenseTracker.Application.Features.Expenses.GetGroupExpenses;
+using ExpenseTracker.Application.Features.Expenses.UpdateExpense;
 using ExpenseTracker.Application.Features.Groups.AddMember;
 using ExpenseTracker.Application.Features.Groups.CreateGroup;
 using ExpenseTracker.Application.Features.Groups.GetGroup;
@@ -50,7 +51,9 @@ namespace ExpenseTracker.Application
             services.AddScoped<ParseExpenseHandler>();
             services.AddScoped<CreatePersonalExpenseHandler>();
             services.AddScoped<GetMyPersonalExpensesHandler>();
+            services.AddScoped<UpdatePersonalExpenseHandler>();
             services.AddScoped<DeletePersonalExpenseHandler>();
+            services.AddScoped<UpdateExpenseHandler>();
 
             return services;
         }

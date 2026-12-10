@@ -13,15 +13,18 @@ namespace ExpenseTracker.Api.Controllers
     {
         private readonly CreatePersonalExpenseHandler _createHandler;
         private readonly GetMyPersonalExpensesHandler _listHandler;
+        private readonly UpdatePersonalExpenseHandler _updateHandler;
         private readonly DeletePersonalExpenseHandler _deleteHandler;
 
         public PersonalExpensesController(
             CreatePersonalExpenseHandler createHandler,
             GetMyPersonalExpensesHandler listHandler,
+            UpdatePersonalExpenseHandler updateHandler,
             DeletePersonalExpenseHandler deleteHandler)
         {
             _createHandler = createHandler;
             _listHandler = listHandler;
+            _updateHandler = updateHandler;
             _deleteHandler = deleteHandler;
         }
 
@@ -45,6 +48,21 @@ namespace ExpenseTracker.Api.Controllers
 
             return Created($"/api/personal-expenses/{result.Id}", result);
         }
+
+        [HttpPut("{id:guid}")]
+        public async Task<ActionResult<PersonalExpenseResult>> Update(
+            Guid id,
+            UpdatePersonalExpenseRequest request,
+            CancellationToken cancellationToken) =>
+            Ok(await _updateHandler.HandleAsync(
+                new UpdatePersonalExpenseCommand(
+                    id,
+                    request.Description,
+                    request.Amount,
+                    request.Category,
+                    request.Notes,
+                    request.Date),
+                cancellationToken));
 
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)

@@ -22,6 +22,8 @@ import {
   registerApi,
   removeGroupMemberApi,
   setStoredToken,
+  updateExpenseApi,
+  updatePersonalExpenseApi,
 } from '../services/api';
 
 const USER_KEY = 'currentUser';
@@ -342,6 +344,11 @@ export function ExpenseProvider({ children }) {
     await refreshGroup(groupId);
   };
 
+  const updateExpense = async (groupId, expenseId, payload) => {
+    await updateExpenseApi(expenseId, payload);
+    await refreshGroup(groupId);
+  };
+
   const deleteExpense = async (groupId, expenseId) => {
     await deleteExpenseApi(expenseId);
     await refreshGroup(groupId);
@@ -356,6 +363,11 @@ export function ExpenseProvider({ children }) {
   const addIndividualExpense = async (payload) => {
     const created = await createPersonalExpenseApi(payload);
     setIndividualExpenses((prev) => sortPersonal([created, ...prev]));
+  };
+
+  const updateIndividualExpense = async (id, payload) => {
+    const updated = await updatePersonalExpenseApi(id, payload);
+    setIndividualExpenses((prev) => sortPersonal(prev.map((e) => (e.id === id ? updated : e))));
   };
 
   const deleteIndividualExpense = async (id) => {
@@ -394,12 +406,14 @@ export function ExpenseProvider({ children }) {
     addMemberByEmail,
     removeMember,
     addExpense,
+    updateExpense,
     deleteExpense,
     addSettlement,
 
     // personal
     individualExpenses,
     addIndividualExpense,
+    updateIndividualExpense,
     deleteIndividualExpense,
     unsyncedPersonalCount,
 

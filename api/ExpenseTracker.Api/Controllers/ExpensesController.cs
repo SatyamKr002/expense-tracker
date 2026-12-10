@@ -4,6 +4,7 @@ using ExpenseTracker.Application.Features.Expenses.CreateExpense;
 using ExpenseTracker.Application.Features.Expenses.DeleteExpense;
 using ExpenseTracker.Application.Features.Expenses.GetExpense;
 using ExpenseTracker.Application.Features.Expenses.GetGroupExpenses;
+using ExpenseTracker.Application.Features.Expenses.UpdateExpense;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -19,12 +20,15 @@ namespace ExpenseTracker.Api.Controllers
         private readonly GetGroupExpensesHandler _getGroupExpensesHandler;
         private readonly GetGroupBalancesHandler _getGroupBalancesHandler;
         private readonly DeleteExpenseHandler _deleteExpenseHandler;
+        private readonly UpdateExpenseHandler _updateExpenseHandler;
 
         public ExpensesController(CreateExpenseHandler createExpenseHandler,
             GetExpenseHandler getExpenseHandler, GetGroupExpensesHandler getGroupExpensesHandler,
             GetGroupBalancesHandler getGroupBalancesHandler,
-            DeleteExpenseHandler deleteExpenseHandler)
+            DeleteExpenseHandler deleteExpenseHandler,
+            UpdateExpenseHandler updateExpenseHandler)
         {
+            _updateExpenseHandler = updateExpenseHandler;
             _deleteExpenseHandler = deleteExpenseHandler;
             _createExpenseHandler = createExpenseHandler;
             _getExpenseHandler = getExpenseHandler;
@@ -67,6 +71,28 @@ namespace ExpenseTracker.Api.Controllers
         {
             var result = await _getExpenseHandler.HandleAsync(
                 new GetExpenseQuery(expenseId),
+                cancellationToken);
+
+            return Ok(result);
+        }
+
+
+        [HttpPut("expenses/{expenseId:guid}")]
+        public async Task<ActionResult<CreateExpenseResult>> Update(
+            Guid expenseId,
+            CreateExpenseRequest request,
+            CancellationToken cancellationToken)
+        {
+            var result = await _updateExpenseHandler.HandleAsync(
+                new UpdateExpenseCommand(
+                    expenseId,
+                    request.PaidByUserId,
+                    request.Description,
+                    request.Amount,
+                    request.SplitType,
+                    request.Participants
+                        .Select(x => new ExpenseParticipant(x.UserId, x.Value))
+                        .ToList()),
                 cancellationToken);
 
             return Ok(result);

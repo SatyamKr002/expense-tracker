@@ -1,36 +1,21 @@
 import { useState } from 'react';
 import { useExpense } from '../../context/useExpense';
-import { Trash2, PieChart, Utensils, Bus, ShoppingBag, ReceiptText, Tv, Tag } from 'lucide-react';
+import { PieChart, ChevronRight } from 'lucide-react';
 import { formatMoney, parseMoney } from '../../utils/money';
+import { CATEGORIES, CATEGORY_OPTIONS, categoryIcon, todayLocal } from '../../utils/categories';
 import SmartExpenseInput from '../common/SmartExpenseInput';
 import ErrorBanner from '../common/ErrorBanner';
 import Select from '../common/Select';
 import DatePicker from '../common/DatePicker';
-import { useConfirm } from '../common/confirmContext';
-
-const CATEGORY_ICONS = {
-  Food: Utensils,
-  Transport: Bus,
-  Shopping: ShoppingBag,
-  Bills: ReceiptText,
-  Entertainment: Tv,
-  Other: Tag,
-};
-
-const todayLocal = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
 
 export default function IndividualExpenses() {
   const {
     individualExpenses,
     addIndividualExpense,
-    deleteIndividualExpense,
     unsyncedPersonalCount,
     currency,
+    openModal,
   } = useExpense();
-  const confirm = useConfirm();
 
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
@@ -40,9 +25,8 @@ export default function IndividualExpenses() {
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('All');
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [deletingId, setDeletingId] = useState(null);
 
-  const categories = ['Food', 'Transport', 'Shopping', 'Bills', 'Entertainment', 'Other'];
+  const categories = CATEGORIES;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -68,27 +52,6 @@ export default function IndividualExpenses() {
       setError(err.message);
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleDelete = async (exp) => {
-    const ok = await confirm({
-      title: 'Delete expense?',
-      message: `"${exp.description}" will be removed from your personal expenses.`,
-      confirmLabel: 'Delete',
-      danger: true,
-      icon: Trash2,
-    });
-    if (!ok) return;
-    const id = exp.id;
-    setError('');
-    setDeletingId(id);
-    try {
-      await deleteIndividualExpense(id);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setDeletingId(null);
     }
   };
 
@@ -230,7 +193,7 @@ export default function IndividualExpenses() {
               ariaLabel="Category"
               value={category}
               onChange={setCategory}
-              options={categories.map((cat) => ({ value: cat, label: cat, icon: CATEGORY_ICONS[cat] ?? Tag }))}
+              options={CATEGORY_OPTIONS}
             />
             <input
               type="text"
@@ -298,8 +261,7 @@ export default function IndividualExpenses() {
               key={exp.id}
               exp={exp}
               currency={currency}
-              deleting={deletingId === exp.id}
-              onDelete={() => handleDelete(exp)}
+              onOpen={() => openModal('editPersonal', { expense: exp })}
             />
           ))
         )}
@@ -308,12 +270,13 @@ export default function IndividualExpenses() {
   );
 }
 
-function ExpenseRow({ exp, currency, deleting, onDelete }) {
-  const Icon = CATEGORY_ICONS[exp.category] ?? Tag;
+/** The whole row is a button that opens the edit sheet (delete lives there too). */
+function ExpenseRow({ exp, currency, onOpen }) {
+  const Icon = categoryIcon(exp.category);
   const when = new Date(`${exp.date}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
   return (
-    <div className="group-card">
+    <button type="button" className="group-card clickable row-btn" onClick={onOpen} aria-label={`Edit ${exp.description}, ${formatMoney(currency, exp.amount)}`}>
       <div className="group-icon">
         <Icon size={20} />
       </div>
@@ -325,15 +288,7 @@ function ExpenseRow({ exp, currency, deleting, onDelete }) {
         </div>
       </div>
       <span style={{ fontSize: '15px', fontWeight: 800, whiteSpace: 'nowrap' }}>{formatMoney(currency, exp.amount)}</span>
-      <button
-        className="icon-btn sm"
-        onClick={onDelete}
-        disabled={deleting}
-        title="Delete expense"
-        aria-label={`Delete ${exp.description}`}
-      >
-        <Trash2 size={14} color="var(--text-secondary)" />
-      </button>
-    </div>
+      <ChevronRight size={18} className="row-chevron" aria-hidden="true" />
+    </button>
   );
 }

@@ -27,6 +27,22 @@ namespace ExpenseTracker.Domain.Entities
                     "User is required.",
                     nameof(userId));
 
+            ValidateAmount(amount);
+
+            Id = Guid.NewGuid();
+            ExpenseId = expenseId;
+            UserId = userId;
+            Amount = amount;
+        }
+
+        internal void ChangeAmount(decimal amount)
+        {
+            ValidateAmount(amount);
+            Amount = amount;
+        }
+
+        private static void ValidateAmount(decimal amount)
+        {
             if (amount < 0)
                 throw new ArgumentOutOfRangeException(
                     nameof(amount),
@@ -35,11 +51,6 @@ namespace ExpenseTracker.Domain.Entities
             if (!Money.HasValidScale(amount))
                 throw new InvalidSplitException(
                     "Split amounts can have at most two decimal places.");
-
-            Id = Guid.NewGuid();
-            ExpenseId = expenseId;
-            UserId = userId;
-            Amount = amount;
         }
     }
 }

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { X, Check } from 'lucide-react';
+import { X, Check, Trash2 } from 'lucide-react';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney, parseMoney, roundCents } from '../../utils/money';
 import Select from '../common/Select';
 import ErrorBanner from '../common/ErrorBanner';
 import SmartExpenseInput from '../common/SmartExpenseInput';
+import { useConfirm } from '../common/confirmContext';
 
 const SPLIT_TYPES = ['Equal', 'Exact', 'Percentage', 'Shares'];
 const MAX_SHARES = 1000;
@@ -43,6 +44,26 @@ function previewShareAmounts(amount, weights) {
   return parts.map((p) => p.floor / 100);
 }
 
+/**
+ * Form state for an existing expense. The server keeps only each person's
+ * amount, not the percentages or shares typed in, so those open as Exact.
+ */
+function initialFromExpense(expense, members) {
+  const inSplit = new Set(expense.splits.map((s) => s.userId));
+  return {
+    description: expense.description,
+    amountText: String(expense.amount),
+    paidByUserId: expense.paidByUserId,
+    splitType: expense.splitType === 'Equal' ? 'Equal' : 'Exact',
+    excluded: Object.fromEntries(members.map((m) => [m.userId, !inSplit.has(m.userId)])),
+    values:
+      expense.splitType === 'Equal'
+        ? {}
+        : Object.fromEntries(expense.splits.map((s) => [s.userId, String(s.amount)])),
+  };
+}
+
+/** Adds an expense, or edits one when modalData.expense is given. */
 export default function AddExpenseModal() {
   const {
     groups,
@@ -50,23 +71,38 @@ export default function AddExpenseModal() {
     currentUserId,
     currency,
     addExpense,
+    updateExpense,
+    deleteExpense,
     closeModal,
     modalData,
     getGroupById,
   } = useExpense();
+  const confirm = useConfirm();
 
-  const [groupId, setGroupId] = useState(modalData?.groupId || selectedGroupId || groups[0]?.id || '');
-  const [description, setDescription] = useState('');
-  const [amountText, setAmountText] = useState('');
-  const [paidByUserId, setPaidByUserId] = useState(currentUserId);
-  const [splitType, setSplitType] = useState('Equal');
-  const [excluded, setExcluded] = useState({}); // userId -> true when left out of the split
-  const [values, setValues] = useState({}); // userId -> text (amount or percentage)
+  const editing = modalData?.expense ?? null;
+  const [groupId, setGroupId] = useState(
+    editing?.groupId || modalData?.groupId || selectedGroupId || groups[0]?.id || ''
+  );
+  const [initial] = useState(() =>
+    editing
+      ? initialFromExpense(editing, getGroupById(groupId)?.members ?? [])
+      : { description: '', amountText: '', paidByUserId: currentUserId, splitType: 'Equal', excluded: {}, values: {} }
+  );
+  const [description, setDescription] = useState(initial.description);
+  const [amountText, setAmountText] = useState(initial.amountText);
+  const [paidByUserId, setPaidByUserId] = useState(initial.paidByUserId);
+  const [splitType, setSplitType] = useState(initial.splitType);
+  const [excluded, setExcluded] = useState(initial.excluded); // userId -> true when left out of the split
+  const [values, setValues] = useState(initial.values); // userId -> text (amount or percentage)
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
   const group = groupId ? getGroupById(groupId) : null;
   const members = group?.members ?? [];
+  const memberIds = new Set(members.map((m) => m.userId));
+  // People in the original split who have since left the group.
+  const formerMembers = editing ? editing.splits.filter((s) => !memberIds.has(s.userId)).length : 0;
+  const payerLeft = editing && !memberIds.has(paidByUserId);
   const participants = members.filter((m) => !excluded[m.userId]);
   const amount = parseMoney(amountText);
 
@@ -170,19 +206,47 @@ export default function AddExpenseModal() {
       return;
     }
 
+    if (payerLeft) {
+      setError('The person who paid has left the group. Choose who paid.');
+      return;
+    }
+
+    const payload = {
+      paidByUserId,
+      description: description.trim(),
+      amount,
+      splitType,
+      participants: participantsPayload,
+    };
+
     setBusy(true);
     try {
-      await addExpense(groupId, {
-        paidByUserId,
-        description: description.trim(),
-        amount,
-        splitType,
-        participants: participantsPayload,
-      });
+      if (editing) await updateExpense(groupId, editing.id, payload);
+      else await addExpense(groupId, payload);
       closeModal();
     } catch (err) {
       setError(err.message);
-    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    const ok = await confirm({
+      title: 'Delete expense?',
+      message: `"${editing.description}" will be deleted for everyone in this group, and balances will be recalculated.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      icon: Trash2,
+    });
+    if (!ok) return;
+
+    setError('');
+    setBusy(true);
+    try {
+      await deleteExpense(groupId, editing.id);
+      closeModal();
+    } catch (err) {
+      setError(err.message);
       setBusy(false);
     }
   };
@@ -209,13 +273,23 @@ export default function AddExpenseModal() {
 
   const SPLIT_LABELS = { Equal: 'Equal', Exact: 'Exact', Percentage: 'Percent', Shares: 'Shares' };
 
+  const title = editing ? 'Edit expense' : 'Add expense';
+  const addedOn = editing
+    ? new Date(editing.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    : null;
+
   return (
     <div className="modal-overlay">
-      <div className="bottom-sheet" role="dialog" aria-label="Add expense">
+      <div className="bottom-sheet" role="dialog" aria-label={title}>
         <div className="sheet-header">
           <div style={{ minWidth: 0 }}>
-            <div className="sheet-title">Add expense</div>
-            {group && <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>{group.name}</div>}
+            <div className="sheet-title">{title}</div>
+            {group && (
+              <div style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>
+                {group.name}
+                {addedOn && ` · added ${addedOn}`}
+              </div>
+            )}
           </div>
           {closeButton}
         </div>
@@ -223,8 +297,8 @@ export default function AddExpenseModal() {
         <ErrorBanner message={error} />
 
         <form onSubmit={handleSubmit}>
-          {/* Opened from a group: the group is fixed. Otherwise let the user pick one. */}
-          {!modalData?.groupId && groups.length > 1 && (
+          {/* Opened from a group, or editing: the group is fixed. Otherwise let the user pick one. */}
+          {!editing && !modalData?.groupId && groups.length > 1 && (
             <div className="form-group">
               <label className="form-label" htmlFor="expense-group">
                 Group
@@ -238,7 +312,7 @@ export default function AddExpenseModal() {
             </div>
           )}
 
-          {groupId && (
+          {groupId && !editing && (
             <SmartExpenseInput
               key={groupId}
               groupId={groupId}
@@ -317,6 +391,20 @@ export default function AddExpenseModal() {
               ))}
             </div>
 
+            {editing && splitType === 'Exact' && (editing.splitType === 'Percentage' || editing.splitType === 'Shares') && (
+              <p className="form-note">
+                This was split by {editing.splitType === 'Percentage' ? 'percent' : 'shares'}. It opens as exact
+                amounts, so you can see what everyone was charged. Pick{' '}
+                {editing.splitType === 'Percentage' ? 'Percent' : 'Shares'} again to re-enter them.
+              </p>
+            )}
+            {formerMembers > 0 && (
+              <p className="form-note">
+                {formerMembers === 1 ? 'One person' : `${formerMembers} people`} in this expense left the group, so
+                they'll be taken out of the split when you save.
+              </p>
+            )}
+
             <div className="split-rows">
               {members.map((m) => {
                 const included = !excluded[m.userId];
@@ -377,8 +465,13 @@ export default function AddExpenseModal() {
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" style={{ height: '52px' }} disabled={busy}>
-            <Check size={18} /> {busy ? 'Saving…' : 'Save expense'}
+            <Check size={18} /> {busy ? 'Saving…' : editing ? 'Save changes' : 'Save expense'}
           </button>
+          {editing && (
+            <button type="button" className="btn-link-danger" onClick={handleDelete} disabled={busy}>
+              <Trash2 size={15} /> Delete expense
+            </button>
+          )}
         </form>
       </div>
     </div>

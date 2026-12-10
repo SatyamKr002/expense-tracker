@@ -22,6 +22,31 @@ namespace ExpenseTracker.Infrastructure.Repositories
                 .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
         }
 
+        public Task<Expense?> GetForUpdateAsync(Guid id, CancellationToken cancellationToken = default) =>
+            _dbContext.Expenses
+                .Include(x => x.Splits)
+                .FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        public void Update(Expense expense)
+        {
+            var tracker = _dbContext.ChangeTracker;
+            var autoDetect = tracker.AutoDetectChangesEnabled;
+            tracker.AutoDetectChangesEnabled = false;
+
+            try
+            {
+                foreach (var split in expense.Splits)
+                {
+                    if (_dbContext.Entry(split).State == EntityState.Detached)
+                        _dbContext.Add(split);
+                }
+            }
+            finally
+            {
+                tracker.AutoDetectChangesEnabled = autoDetect;
+            }
+        }
+
         public async Task<IReadOnlyList<Expense>> GetByGroupIdAsync(Guid groupId, CancellationToken cancellationToken = default)
         {
             return await _dbContext.Expenses

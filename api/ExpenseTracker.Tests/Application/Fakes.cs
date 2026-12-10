@@ -81,6 +81,10 @@ internal sealed class FakeExpenseRepository(FakeStore store) : IExpenseRepositor
         return Task.CompletedTask;
     }
 
+    public Task<Expense?> GetForUpdateAsync(Guid id, CancellationToken ct = default) => GetByIdAsync(id, ct);
+
+    public void Update(Expense expense) { }
+
     public void Remove(Expense expense) => store.Expenses.Remove(expense);
 }
 
