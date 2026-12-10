@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ExpenseContext } from './useExpense';
 import {
   AUTH_EXPIRED_EVENT,
@@ -8,19 +8,21 @@ import {
   createPersonalExpenseApi,
   createSettlementApi,
   deleteExpenseApi,
+  deleteGroupApi,
   deletePersonalExpenseApi,
+  deleteSettlementApi,
   fetchGroupBalancesApi,
   fetchGroupDetailsApi,
   fetchGroupExpensesApi,
   fetchGroupSettlementsApi,
   fetchMyGroupsApi,
-  fetchPersonalExpensesApi,
   getStoredToken,
   loginApi,
   logoutApi,
   lookupUserApi,
   registerApi,
   removeGroupMemberApi,
+  renameGroupApi,
   setStoredToken,
   updateExpenseApi,
   updatePersonalExpenseApi,
@@ -41,10 +43,6 @@ const readJson = (key, fallback) => {
 // keys. They are moved to the server once (see uploadLegacyPersonalExpenses).
 const legacyPersonalKey = (userId) => `personal_expenses_${userId}`;
 const unsyncedPersonalKey = (userId) => `personal_expenses_unsynced_${userId}`;
-
-// Newest date first; same day: newest entry first.
-const sortPersonal = (list) =>
-  [...list].sort((a, b) => b.date.localeCompare(a.date) || String(b.createdAt).localeCompare(String(a.createdAt)));
 
 // One upload per user per page load, even though StrictMode runs effects twice.
 const legacyUploads = new Map();
@@ -96,14 +94,23 @@ function uploadLegacyPersonalExpenses(userId) {
   return legacyUploads.get(userId);
 }
 
-async function loadGroupBundle(groupId) {
-  const [details, expenses, settlements, balances] = await Promise.all([
+const EXPENSE_PAGE_SIZE = 20;
+
+async function loadGroupBundle(groupId, shown = 0) {
+  const pageSize = Math.min(100, Math.max(EXPENSE_PAGE_SIZE, Math.ceil(shown / EXPENSE_PAGE_SIZE) * EXPENSE_PAGE_SIZE));
+  const [details, page, settlements, balances] = await Promise.all([
     fetchGroupDetailsApi(groupId),
-    fetchGroupExpensesApi(groupId),
+    fetchGroupExpensesApi(groupId, { page: 1, pageSize }),
     fetchGroupSettlementsApi(groupId),
     fetchGroupBalancesApi(groupId),
   ]);
-  return { details, expenses, settlements, balances };
+  return {
+    details,
+    expenses: page.items,
+    expensesTotal: page.totalCount,
+    settlements,
+    balances,
+  };
 }
 
 export function ExpenseProvider({ children }) {
@@ -111,12 +118,11 @@ export function ExpenseProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(() => readJson(USER_KEY, null));
 
   const [groups, setGroups] = useState([]);
-  // groupId -> { details, expenses, settlements, balances }
   const [groupData, setGroupData] = useState({});
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
 
-  const [individualExpenses, setIndividualExpenses] = useState([]);
+  const [personalVersion, setPersonalVersion] = useState(0);
   // Old browser-only entries the server refused (kept locally, not lost).
   const [unsyncedPersonalCount, setUnsyncedPersonalCount] = useState(0);
 
@@ -127,6 +133,7 @@ export function ExpenseProvider({ children }) {
   const [modalData, setModalData] = useState(null);
   const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
   const [currency, setCurrency] = useState(() => localStorage.getItem('currency') || '₹');
+  const [toast, setToast] = useState(null);
 
   const currentUserId = currentUser?.id ?? null;
 
@@ -147,7 +154,6 @@ export function ExpenseProvider({ children }) {
     localStorage.setItem(USER_KEY, JSON.stringify(user));
     setToken(result.accessToken);
     setCurrentUser(user);
-    setIndividualExpenses([]);
   }, []);
 
   const clearSession = useCallback(() => {
@@ -157,8 +163,8 @@ export function ExpenseProvider({ children }) {
     setCurrentUser(null);
     setGroups([]);
     setGroupData({});
-    setIndividualExpenses([]);
     setUnsyncedPersonalCount(0);
+    setToast(null);
     setSelectedGroupId(null);
     setActiveModal(null);
     setActiveTab('groups');
@@ -192,10 +198,36 @@ export function ExpenseProvider({ children }) {
 
   // ---------- Loading ----------
 
+  const groupDataRef = useRef(groupData);
+  useEffect(() => {
+    groupDataRef.current = groupData;
+  }, [groupData]);
+
   const refreshGroup = useCallback(async (groupId) => {
-    const bundle = await loadGroupBundle(groupId);
+    const bundle = await loadGroupBundle(groupId, groupDataRef.current[groupId]?.expenses?.length ?? 0);
     setGroupData((prev) => ({ ...prev, [groupId]: bundle }));
     return bundle;
+  }, []);
+
+  const loadMoreGroupExpenses = useCallback(async (groupId) => {
+    const shown = groupDataRef.current[groupId]?.expenses ?? [];
+    const page = await fetchGroupExpensesApi(groupId, {
+      page: Math.floor(shown.length / EXPENSE_PAGE_SIZE) + 1,
+      pageSize: EXPENSE_PAGE_SIZE,
+    });
+    setGroupData((prev) => {
+      const current = prev[groupId];
+      if (!current) return prev;
+      const seen = new Set(current.expenses.map((e) => e.id));
+      return {
+        ...prev,
+        [groupId]: {
+          ...current,
+          expenses: [...current.expenses, ...page.items.filter((e) => !seen.has(e.id))],
+          expensesTotal: page.totalCount,
+        },
+      };
+    });
   }, []);
 
   const refreshAll = useCallback(async () => {
@@ -205,9 +237,9 @@ export function ExpenseProvider({ children }) {
       const userId = readJson(USER_KEY, null)?.id;
       if (userId) setUnsyncedPersonalCount(await uploadLegacyPersonalExpenses(userId));
 
-      const [list, personal] = await Promise.all([fetchMyGroupsApi(), fetchPersonalExpensesApi()]);
+      const list = await fetchMyGroupsApi();
       setGroups(list);
-      setIndividualExpenses(sortPersonal(personal));
+      setPersonalVersion((v) => v + 1);
 
       const entries = await Promise.all(
         list.map(async (g) => [g.id, await loadGroupBundle(g.id)])
@@ -355,25 +387,62 @@ export function ExpenseProvider({ children }) {
   };
 
   const addSettlement = async (groupId, payload) => {
-    await createSettlementApi(groupId, payload);
+    const created = await createSettlementApi(groupId, payload);
     await refreshGroup(groupId);
+    return created;
+  };
+
+  const deleteSettlement = async (groupId, settlementId) => {
+    await deleteSettlementApi(settlementId);
+    await refreshGroup(groupId);
+  };
+
+  const renameGroup = async (groupId, name) => {
+    await renameGroupApi(groupId, name.trim());
+    await refreshGroup(groupId);
+    setGroups(await fetchMyGroupsApi());
+  };
+
+  const deleteGroup = async (groupId) => {
+    await deleteGroupApi(groupId);
+    setSelectedGroupId(null);
+    setGroupData((prev) => {
+      const next = { ...prev };
+      delete next[groupId];
+      return next;
+    });
+    setGroups((prev) => prev.filter((g) => g.id !== groupId));
   };
 
   /** payload: { description, amount, category, notes, date } */
   const addIndividualExpense = async (payload) => {
     const created = await createPersonalExpenseApi(payload);
-    setIndividualExpenses((prev) => sortPersonal([created, ...prev]));
+    setPersonalVersion((v) => v + 1);
+    return created;
   };
 
   const updateIndividualExpense = async (id, payload) => {
     const updated = await updatePersonalExpenseApi(id, payload);
-    setIndividualExpenses((prev) => sortPersonal(prev.map((e) => (e.id === id ? updated : e))));
+    setPersonalVersion((v) => v + 1);
+    return updated;
   };
 
   const deleteIndividualExpense = async (id) => {
     await deletePersonalExpenseApi(id);
-    setIndividualExpenses((prev) => prev.filter((e) => e.id !== id));
+    setPersonalVersion((v) => v + 1);
   };
+
+  const toastTimer = useRef(null);
+  const dismissToast = useCallback(() => {
+    clearTimeout(toastTimer.current);
+    setToast(null);
+  }, []);
+  const showToast = useCallback((next) => {
+    clearTimeout(toastTimer.current);
+    setToast({ id: Date.now(), ...next });
+    toastTimer.current = setTimeout(() => setToast(null), next.duration ?? 6000);
+  }, []);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
 
   const toggleTheme = () => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
 
@@ -398,6 +467,8 @@ export function ExpenseProvider({ children }) {
     getGroupBalances,
     getGroupDebts,
     getGroupExpenses: (groupId) => groupData[groupId]?.expenses ?? [],
+    getGroupExpensesTotal: (groupId) => groupData[groupId]?.expensesTotal ?? 0,
+    loadMoreGroupExpenses,
     getGroupSettlements: (groupId) => groupData[groupId]?.settlements ?? [],
 
     // actions
@@ -409,9 +480,12 @@ export function ExpenseProvider({ children }) {
     updateExpense,
     deleteExpense,
     addSettlement,
+    deleteSettlement,
+    renameGroup,
+    deleteGroup,
 
     // personal
-    individualExpenses,
+    personalVersion,
     addIndividualExpense,
     updateIndividualExpense,
     deleteIndividualExpense,
@@ -432,6 +506,9 @@ export function ExpenseProvider({ children }) {
     toggleTheme,
     currency,
     setCurrency,
+    toast,
+    showToast,
+    dismissToast,
   };
 
   return <ExpenseContext.Provider value={value}>{children}</ExpenseContext.Provider>;

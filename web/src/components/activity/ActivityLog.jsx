@@ -60,7 +60,7 @@ export default function ActivityLog() {
                   )}
                 </div>
                 <div className="group-meta">
-                  In {groupName} • {when}
+                  In {groupName} · {when}
                 </div>
               </div>
               <div style={{ fontWeight: 600, fontSize: '14px', fontVariantNumeric: 'tabular-nums' }}>

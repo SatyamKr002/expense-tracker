@@ -1,10 +1,24 @@
-import { useState } from 'react';
-import { Plus, Receipt, Trash2, UserCheck, UserPlus, UserMinus, LogOut, Crown, ChevronRight } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  Plus,
+  Receipt,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  UserMinus,
+  LogOut,
+  Crown,
+  ChevronRight,
+  MoreHorizontal,
+  Pencil,
+} from 'lucide-react';
 import { useExpense } from '../../context/useExpense';
 import { formatMoney } from '../../utils/money';
 import { tileClass } from '../../utils/tiles';
 import ErrorBanner from '../common/ErrorBanner';
 import { useConfirm } from '../common/confirmContext';
+import { usePopover } from '../common/usePopover';
+import InfiniteScroll from '../common/InfiniteScroll';
 
 const TABS = [
   ['expenses', 'Expenses'],
@@ -19,6 +33,11 @@ export default function GroupDetail() {
     getGroupById,
     getUserById,
     getGroupExpenses,
+    getGroupExpensesTotal,
+    loadMoreGroupExpenses,
+    getGroupSettlements,
+    deleteSettlement,
+    deleteGroup,
     getGroupBalances,
     getGroupDebts,
     currency,
@@ -42,7 +61,10 @@ export default function GroupDetail() {
   const balances = getGroupBalances(group.id);
   const debts = getGroupDebts(group.id);
   const myBalance = balances[currentUserId] || 0;
-  const totalGroupSpend = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const expensesTotal = getGroupExpensesTotal(group.id);
+  const settlements = getGroupSettlements(group.id);
+  const totalGroupSpend = group.totalSpent ?? expenses.reduce((sum, e) => sum + e.amount, 0);
+  const nameOf = (userId) => (userId === currentUserId ? 'you' : getUserById(userId).name);
 
   const run = async (action) => {
     setError('');
@@ -88,6 +110,35 @@ export default function GroupDetail() {
     run(() => removeMember(group.id, member.userId));
   };
 
+  const handleDeleteGroup = async () => {
+    const expenseCount = group.expenseCount ?? expensesTotal;
+    const parts = [
+      `${expenseCount} ${expenseCount === 1 ? 'expense' : 'expenses'}`,
+      settlements.length > 0 && `${settlements.length} ${settlements.length === 1 ? 'payment' : 'payments'}`,
+    ].filter(Boolean);
+    const ok = await confirm({
+      title: `Delete "${group.name}"?`,
+      message: `All ${parts.join(' and ')} will be removed for everyone in the group. This can't be undone.`,
+      confirmLabel: 'Delete group',
+      danger: true,
+      icon: Trash2,
+    });
+    if (!ok) return;
+    run(() => deleteGroup(group.id));
+  };
+
+  const handleDeleteSettlement = async (s) => {
+    const ok = await confirm({
+      title: 'Delete this payment?',
+      message: `${formatMoney(currency, s.amount)} from ${nameOf(s.paidByUserId)} to ${nameOf(s.paidToUserId)} will be removed and balances recalculated.`,
+      confirmLabel: 'Delete',
+      danger: true,
+      icon: Trash2,
+    });
+    if (!ok) return;
+    run(() => deleteSettlement(group.id, s.id));
+  };
+
   return (
     <div className="group-detail-container">
       <div className="balance-summary-card">
@@ -99,13 +150,20 @@ export default function GroupDetail() {
               </div>
             ))}
           </div>
-          <div style={{ minWidth: 0 }}>
-            <h1 style={{ fontSize: '18px', fontWeight: 800 }}>{group.name}</h1>
+          <div style={{ minWidth: 0, flex: 1 }}>
+            <h1 style={{ fontSize: '18px', fontWeight: 800, overflowWrap: 'anywhere' }}>{group.name}</h1>
             <p>
               {group.members.length} {group.members.length === 1 ? 'person' : 'people'} ·{' '}
               {formatMoney(currency, totalGroupSpend)} spent
             </p>
           </div>
+          {isCreator && (
+            <GroupMenu
+              settled={debts.length === 0}
+              onRename={() => openModal('renameGroup', { groupId: group.id })}
+              onDelete={handleDeleteGroup}
+            />
+          )}
         </div>
 
         <div className="summary-label">
@@ -205,6 +263,13 @@ export default function GroupDetail() {
               );
             })
           )}
+          {expenses.length > 0 && (
+            <InfiniteScroll
+              shown={expenses.length}
+              total={expensesTotal}
+              onLoadMore={() => loadMoreGroupExpenses(group.id)}
+            />
+          )}
         </div>
       )}
 
@@ -286,6 +351,51 @@ export default function GroupDetail() {
               );
             })
           )}
+
+          {settlements.length > 0 && (
+            <>
+              <div className="section-head" style={{ marginTop: '20px', alignItems: 'baseline' }}>
+                <h2>Payments</h2>
+                <span className="muted-small">recorded so far</span>
+              </div>
+              {settlements.map((s) => {
+                const canDelete = isCreator || s.paidByUserId === currentUserId || s.paidToUserId === currentUserId;
+                const Row = canDelete ? 'button' : 'div';
+                const payer = getUserById(s.paidByUserId);
+                const label = `${s.paidByUserId === currentUserId ? 'You' : payer.name} paid ${nameOf(s.paidToUserId)}`;
+                return (
+                  <Row
+                    key={s.id}
+                    className={`group-card ${canDelete ? 'clickable row-btn' : ''}`}
+                    {...(canDelete && {
+                      type: 'button',
+                      onClick: () => handleDeleteSettlement(s),
+                      disabled: busy,
+                      'aria-label': `${label}, ${formatMoney(currency, s.amount)}. Delete payment`,
+                    })}
+                  >
+                    <div className={`avatar sm ${tileClass(s.paidByUserId)}`}>{payer.name.charAt(0).toUpperCase()}</div>
+                    <div className="group-info">
+                      <div className="group-name" style={{ fontWeight: 600 }}>
+                        <strong>{s.paidByUserId === currentUserId ? 'You' : payer.name}</strong> paid{' '}
+                        <strong>{nameOf(s.paidToUserId)}</strong>
+                      </div>
+                      <div className="group-meta">
+                        {new Date(s.createdAt).toLocaleString(undefined, {
+                          day: 'numeric',
+                          month: 'short',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </div>
+                    </div>
+                    <strong style={{ fontSize: '14px', whiteSpace: 'nowrap' }}>{formatMoney(currency, s.amount)}</strong>
+                    {canDelete && <ChevronRight size={18} className="row-chevron" aria-hidden="true" />}
+                  </Row>
+                );
+              })}
+            </>
+          )}
         </div>
       )}
 
@@ -320,7 +430,7 @@ export default function GroupDetail() {
                     {isOwner && <Crown size={14} color="var(--text-secondary)" aria-label="Group creator" />}
                   </div>
                   <div className="group-meta">
-                    {member.email} • joined {new Date(member.joinedAt).toLocaleDateString()}
+                    {member.email} · joined {new Date(member.joinedAt).toLocaleDateString()}
                   </div>
                 </div>
                 {canRemove && (
@@ -342,6 +452,54 @@ export default function GroupDetail() {
             Members must be settled up before they can leave or be removed.
             {!isCreator && ' Only the group creator can add or remove other members.'}
           </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GroupMenu({ settled, onRename, onDelete }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef(null);
+  const popRef = useRef(null);
+  usePopover(open, setOpen, wrapRef, popRef);
+
+  const pick = (action) => {
+    setOpen(false);
+    action();
+  };
+
+  return (
+    <div className="menu-wrap" ref={wrapRef}>
+      <button
+        type="button"
+        className={`icon-btn ${open ? 'pressed' : ''}`}
+        aria-label="Group options"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((v) => !v)}
+        onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
+      >
+        <MoreHorizontal size={18} />
+      </button>
+      {open && (
+        <div className="menu-pop" role="menu" ref={popRef} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+          <button type="button" role="menuitem" className="menu-item" onClick={() => pick(onRename)}>
+            <Pencil size={17} /> Rename group
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu-item danger"
+            aria-disabled={!settled}
+            onClick={() => settled && pick(onDelete)}
+          >
+            <Trash2 size={17} />
+            <span>
+              Delete group
+              {!settled && <small>Everyone must be settled up first</small>}
+            </span>
+          </button>
         </div>
       )}
     </div>

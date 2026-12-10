@@ -11,6 +11,7 @@ import AddExpenseModal from './components/expenses/AddExpenseModal';
 import SettleUpModal from './components/expenses/SettleUpModal';
 import CreateGroupModal from './components/groups/CreateGroupModal';
 import EditPersonalExpenseModal from './components/individual/EditPersonalExpenseModal';
+import RenameGroupModal from './components/groups/RenameGroupModal';
 import ErrorBanner from './components/common/ErrorBanner';
 import { ConfirmProvider } from './components/common/ConfirmDialog';
 
@@ -56,6 +57,7 @@ function MainAppContent() {
       {activeModal === 'settleUp' && <SettleUpModal />}
       {activeModal === 'createGroup' && <CreateGroupModal />}
       {activeModal === 'editPersonal' && <EditPersonalExpenseModal />}
+      {activeModal === 'renameGroup' && <RenameGroupModal />}
     </MobileFrame>
   );
 }
