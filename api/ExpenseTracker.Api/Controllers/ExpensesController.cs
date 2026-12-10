@@ -1,4 +1,5 @@
 ﻿using ExpenseTracker.Api.Contracts.Expenses;
+using ExpenseTracker.Application.Common.Paging;
 using ExpenseTracker.Application.Features.Balances.GetGroupBalances;
 using ExpenseTracker.Application.Features.Expenses.CreateExpense;
 using ExpenseTracker.Application.Features.Expenses.DeleteExpense;
@@ -113,12 +114,14 @@ namespace ExpenseTracker.Api.Controllers
 
 
         [HttpGet("groups/{groupId:guid}/expenses")]
-        public async Task<ActionResult<IReadOnlyList<GetExpenseResult>>> GetByGroup(
+        public async Task<ActionResult<PagedResult<GetExpenseResult>>> GetByGroup(
             Guid groupId,
+            [FromQuery] int? page,
+            [FromQuery] int? pageSize,
             CancellationToken cancellationToken)
         {
             var result = await _getGroupExpensesHandler.HandleAsync(
-                new GetGroupExpensesQuery(groupId),
+                new GetGroupExpensesQuery(groupId, new PageRequest(page, pageSize)),
                 cancellationToken);
 
             return Ok(result);

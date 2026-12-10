@@ -75,6 +75,20 @@ internal sealed class FakeExpenseRepository(FakeStore store) : IExpenseRepositor
     public Task<IReadOnlyList<Expense>> GetByGroupIdAsync(Guid groupId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Expense>>(store.Expenses.Where(x => x.GroupId == groupId).ToList());
 
+    public Task<(IReadOnlyList<Expense> Items, int TotalCount)> GetPageByGroupIdAsync(
+        Guid groupId, int skip, int take, CancellationToken ct = default)
+    {
+        var all = store.Expenses.Where(x => x.GroupId == groupId)
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).ToList();
+        return Task.FromResult<(IReadOnlyList<Expense>, int)>((all.Skip(skip).Take(take).ToList(), all.Count));
+    }
+
+    public Task<(int Count, decimal Total)> GetTotalsByGroupIdAsync(Guid groupId, CancellationToken ct = default)
+    {
+        var all = store.Expenses.Where(x => x.GroupId == groupId).ToList();
+        return Task.FromResult((all.Count, all.Sum(x => x.Amount)));
+    }
+
     public Task AddAsync(Expense expense, CancellationToken ct = default)
     {
         store.Expenses.Add(expense);

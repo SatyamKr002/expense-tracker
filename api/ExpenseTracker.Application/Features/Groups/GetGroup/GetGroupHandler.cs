@@ -8,15 +8,18 @@ namespace ExpenseTracker.Application.Features.Groups.GetGroup
     {
         private readonly IGroupRepository _groupRepository;
         private readonly IUserRepository _userRepository;
+        private readonly IExpenseRepository _expenseRepository;
         private readonly ICurrentUser _currentUser;
 
         public GetGroupHandler(
             IGroupRepository groupRepository,
             IUserRepository userRepository,
+            IExpenseRepository expenseRepository,
             ICurrentUser currentUser)
         {
             _groupRepository = groupRepository;
             _userRepository = userRepository;
+            _expenseRepository = expenseRepository;
             _currentUser = currentUser;
         }
 
@@ -36,6 +39,9 @@ namespace ExpenseTracker.Application.Features.Groups.GetGroup
                     cancellationToken))
                 .ToDictionary(x => x.Id);
 
+            var (expenseCount, totalSpent) =
+                await _expenseRepository.GetTotalsByGroupIdAsync(group.Id, cancellationToken);
+
             return new GetGroupResult(
                 group.Id,
                 group.Name,
@@ -53,7 +59,9 @@ namespace ExpenseTracker.Application.Features.Groups.GetGroup
                             user?.Email ?? string.Empty,
                             member.JoinedAt);
                     })
-                    .ToList());
+                    .ToList(),
+                expenseCount,
+                totalSpent);
         }
     }
 }
