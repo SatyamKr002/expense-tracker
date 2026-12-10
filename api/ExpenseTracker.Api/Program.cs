@@ -59,13 +59,35 @@ builder.Services.AddRateLimiter(options =>
                 QueueLimit = 0
             }));
 
+    // Login and register are open to anyone, so they are limited per IP
+    // address. This slows down password guessing and mass sign-ups.
+    options.AddPolicy(AuthController.RateLimitPolicy, httpContext =>
+        RateLimitPartition.GetSlidingWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = builder.Configuration.GetValue("Auth:RequestsPerMinute", 10),
+                Window = TimeSpan.FromMinutes(1),
+                SegmentsPerWindow = 6,
+                QueueLimit = 0
+            }));
+
     options.OnRejected = async (context, cancellationToken) =>
     {
-        await context.HttpContext.Response.WriteAsJsonAsync(new
+        var response = context.HttpContext.Response;
+
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+
+        var isAuth = context.HttpContext.Request.Path.StartsWithSegments("/api/auth");
+
+        await response.WriteAsJsonAsync(new
         {
             status = 429,
             title = "Too many requests",
-            detail = "Too many AI requests. Please wait a minute and try again."
+            detail = isAuth
+                ? "Too many sign-in attempts. Please wait a minute and try again."
+                : "Too many AI requests. Please wait a minute and try again."
         }, cancellationToken);
     };
 });

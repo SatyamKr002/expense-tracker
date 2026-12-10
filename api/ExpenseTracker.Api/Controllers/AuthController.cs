@@ -6,6 +6,7 @@ using ExpenseTracker.Application.Features.Authentication.Logout;
 using ExpenseTracker.Application.Features.Authentication.Refresh;
 using ExpenseTracker.Application.Features.Authentication.Register;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace ExpenseTracker.Api.Controllers
@@ -25,6 +26,9 @@ namespace ExpenseTracker.Api.Controllers
         // a CORS preflight, which fails for origins not in Cors:AllowedOrigins.
         // That stops other sites from triggering these requests (CSRF).
         private const string CsrfHeader = "X-Requested-With";
+
+        /// <summary>Per-IP limit on login and register (see Program.cs).</summary>
+        public const string RateLimitPolicy = "auth";
 
         private readonly RegisterHandler _registerHandler;
         private readonly LoginHandler _loginHandler;
@@ -47,6 +51,7 @@ namespace ExpenseTracker.Api.Controllers
         }
 
         [HttpPost("register")]
+        [EnableRateLimiting(RateLimitPolicy)]
         public async Task<ActionResult<AuthResponse>> Register(
             RegisterRequest request,
             CancellationToken cancellationToken)
@@ -63,6 +68,7 @@ namespace ExpenseTracker.Api.Controllers
         }
 
         [HttpPost("login")]
+        [EnableRateLimiting(RateLimitPolicy)]
         public async Task<ActionResult<AuthResponse>> Login(
             LoginRequest request,
             CancellationToken cancellationToken)
