@@ -54,6 +54,7 @@ namespace ExpenseTracker.Application
             services.AddScoped<UpdatePersonalExpenseHandler>();
             services.AddScoped<DeletePersonalExpenseHandler>();
             services.AddScoped<UpdateExpenseHandler>();
+            services.AddScoped<GetPersonalSummaryHandler>();
 
             return services;
         }

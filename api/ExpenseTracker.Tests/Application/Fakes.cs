@@ -151,11 +151,35 @@ internal sealed class FakePasswordHasher : IPasswordHasher
 
 internal sealed class FakePersonalExpenseRepository(FakeStore store) : IPersonalExpenseRepository
 {
-    public Task<IReadOnlyList<PersonalExpense>> GetByUserIdAsync(Guid userId, CancellationToken ct = default) =>
-        Task.FromResult<IReadOnlyList<PersonalExpense>>(store.PersonalExpenses
+    public Task<(IReadOnlyList<PersonalExpense> Items, int TotalCount)> GetPageAsync(
+        Guid userId, PersonalExpenseFilter filter, int skip, int take, CancellationToken ct = default)
+    {
+        var all = store.PersonalExpenses
             .Where(x => x.UserId == userId)
-            .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt)
+            .Where(x => filter.Category == null || x.Category == filter.Category)
+            .Where(x => filter.From == null || x.Date >= filter.From)
+            .Where(x => filter.Until == null || x.Date < filter.Until)
+            .Where(x => filter.Search == null
+                || x.Description.Contains(filter.Search, StringComparison.OrdinalIgnoreCase)
+                || (x.Notes ?? "").Contains(filter.Search, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(x => x.Date).ThenByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id)
+            .ToList();
+        return Task.FromResult<(IReadOnlyList<PersonalExpense>, int)>((all.Skip(skip).Take(take).ToList(), all.Count));
+    }
+
+    public Task<IReadOnlyList<PersonalExpenseMonthTotal>> GetMonthTotalsAsync(
+        Guid userId, DateOnly from, DateOnly until, CancellationToken ct = default) =>
+        Task.FromResult<IReadOnlyList<PersonalExpenseMonthTotal>>(store.PersonalExpenses
+            .Where(x => x.UserId == userId && x.Date >= from && x.Date < until)
+            .GroupBy(x => (x.Date.Year, x.Date.Month, x.Category))
+            .Select(g => new PersonalExpenseMonthTotal(g.Key.Year, g.Key.Month, g.Key.Category, g.Sum(x => x.Amount), g.Count()))
             .ToList());
+
+    public Task<(int Count, decimal Total)> GetAllTimeTotalsAsync(Guid userId, CancellationToken ct = default)
+    {
+        var mine = store.PersonalExpenses.Where(x => x.UserId == userId).ToList();
+        return Task.FromResult((mine.Count, mine.Sum(x => x.Amount)));
+    }
 
     public Task<PersonalExpense?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
         Task.FromResult(store.PersonalExpenses.FirstOrDefault(x => x.Id == id));

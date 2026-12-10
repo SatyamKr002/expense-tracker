@@ -1,4 +1,5 @@
 using ExpenseTracker.Application.Common.Exceptions;
+using ExpenseTracker.Application.Common.Paging;
 using ExpenseTracker.Application.Features.PersonalExpenses;
 using ExpenseTracker.Domain.Entities;
 using ExpenseTracker.Domain.Exceptions;
@@ -54,9 +55,10 @@ public class PersonalExpenseTests
         await Create(_alice).HandleAsync(new("New", 10m, "Food", null, Today));
         await Create(_bob).HandleAsync(new("Bob's", 10m, "Food", null, Today));
 
-        var mine = await List(_alice).HandleAsync();
+        var mine = await List(_alice).HandleAsync(new(new PageRequest(1, 20)));
 
-        Assert.Equal(["New", "Old"], mine.Select(x => x.Description));
+        Assert.Equal(["New", "Old"], mine.Items.Select(x => x.Description));
+        Assert.Equal(2, mine.TotalCount);
     }
 
     [Fact]

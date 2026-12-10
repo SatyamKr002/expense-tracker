@@ -5,6 +5,7 @@ using ExpenseTracker.Application.Features.Groups.GetGroup;
 using ExpenseTracker.Domain.Entities;
 using ExpenseTracker.Domain.Enums;
 using ExpenseTracker.Domain.Exceptions;
+using ExpenseTracker.Application.Features.PersonalExpenses;
 
 namespace ExpenseTracker.Tests.Application;
 
@@ -88,5 +89,63 @@ public class ListsAndGroupAdminTests
 
         Assert.Equal(2, result.ExpenseCount);
         Assert.Equal(150.50m, result.TotalSpent);
+    }
+
+    private GetMyPersonalExpensesHandler ListPersonal(User as_) =>
+        new(new FakePersonalExpenseRepository(_store), new FakeCurrentUser(as_.Id));
+
+    [Fact]
+    public async Task Personal_list_filters_by_category_month_and_search()
+    {
+        AddPersonal(_alice, "Coffee", 180m, "Food", new(2026, 12, 9), "Blue Tokai");
+        AddPersonal(_alice, "Pizza", 450m, "Food", new(2026, 11, 20));
+        AddPersonal(_alice, "Metro", 500m, "Transport", new(2026, 12, 8));
+        AddPersonal(_bob, "Bob's coffee", 90m, "Food", new(2026, 12, 9));
+
+        var food = await ListPersonal(_alice).HandleAsync(new(new PageRequest(1, 20), Category: "food"));
+        var december = await ListPersonal(_alice).HandleAsync(new(new PageRequest(1, 20), Month: "2026-12"));
+        var tokai = await ListPersonal(_alice).HandleAsync(new(new PageRequest(1, 20), Search: "tokai"));
+
+        Assert.Equal(["Coffee", "Pizza"], food.Items.Select(x => x.Description));
+        Assert.Equal(["Coffee", "Metro"], december.Items.Select(x => x.Description));
+        Assert.Equal(["Coffee"], tokai.Items.Select(x => x.Description));
+    }
+
+    [Theory]
+    [InlineData("Category", "Snacks")]
+    [InlineData("Month", "12-2026")]
+    [InlineData("Month", "1999-12")]
+    public async Task Personal_list_rejects_bad_filters(string field, string value)
+    {
+        var query = field == "Category"
+            ? new GetMyPersonalExpensesQuery(new PageRequest(1, 20), Category: value)
+            : new GetMyPersonalExpensesQuery(new PageRequest(1, 20), Month: value);
+
+        await Assert.ThrowsAsync<ValidationException>(() => ListPersonal(_alice).HandleAsync(query));
+    }
+
+    [Fact]
+    public async Task Summary_gives_month_total_categories_and_six_months()
+    {
+        AddPersonal(_alice, "Coffee", 180m, "Food", new(2026, 12, 9));
+        AddPersonal(_alice, "Metro", 500m, "Transport", new(2026, 12, 8));
+        AddPersonal(_alice, "Lunch", 220m, "Food", new(2026, 12, 1));
+        AddPersonal(_alice, "Pizza", 450m, "Food", new(2026, 11, 20));
+        AddPersonal(_alice, "Old", 1000m, "Bills", new(2026, 1, 5));
+        AddPersonal(_bob, "Bob's", 999m, "Food", new(2026, 12, 9));
+
+        var s = await new GetPersonalSummaryHandler(new FakePersonalExpenseRepository(_store), _currentUser)
+            .HandleAsync(new("2026-12", 6));
+
+        Assert.Equal("2026-12", s.Month);
+        Assert.Equal(900m, s.Total);
+        Assert.Equal(3, s.Count);
+        Assert.Equal(450m, s.PreviousMonthTotal);
+        Assert.Equal(["Transport", "Food"], s.ByCategory.Select(x => x.Category));
+        Assert.Equal(400m, s.ByCategory.Single(x => x.Category == "Food").Total);
+        Assert.Equal(["2026-07", "2026-08", "2026-09", "2026-10", "2026-11", "2026-12"], s.Monthly.Select(x => x.Month));
+        Assert.Equal([0m, 0m, 0m, 0m, 450m, 900m], s.Monthly.Select(x => x.Total));
+        Assert.Equal(2350m, s.AllTimeTotal);
+        Assert.Equal(5, s.AllTimeCount);
     }
 }

@@ -52,25 +52,6 @@ namespace ExpenseTracker.Application.Features.PersonalExpenses
         }
     }
 
-    /// <summary>The signed-in user's personal expenses, newest first.</summary>
-    public sealed class GetMyPersonalExpensesHandler
-    {
-        private readonly IPersonalExpenseRepository _repository;
-        private readonly ICurrentUser _currentUser;
-
-        public GetMyPersonalExpensesHandler(IPersonalExpenseRepository repository, ICurrentUser currentUser)
-        {
-            _repository = repository;
-            _currentUser = currentUser;
-        }
-
-        public async Task<IReadOnlyList<PersonalExpenseResult>> HandleAsync(CancellationToken cancellationToken = default)
-        {
-            var expenses = await _repository.GetByUserIdAsync(_currentUser.UserId, cancellationToken);
-            return expenses.Select(PersonalExpenseResult.From).ToList();
-        }
-    }
-
     public sealed record UpdatePersonalExpenseCommand(
         Guid Id,
         string Description,
