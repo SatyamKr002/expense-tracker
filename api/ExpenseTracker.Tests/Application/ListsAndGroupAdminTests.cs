@@ -6,6 +6,7 @@ using ExpenseTracker.Domain.Entities;
 using ExpenseTracker.Domain.Enums;
 using ExpenseTracker.Domain.Exceptions;
 using ExpenseTracker.Application.Features.PersonalExpenses;
+using ExpenseTracker.Application.Features.Settlements.DeleteSettlement;
 
 namespace ExpenseTracker.Tests.Application;
 
@@ -147,5 +148,32 @@ public class ListsAndGroupAdminTests
         Assert.Equal([0m, 0m, 0m, 0m, 450m, 900m], s.Monthly.Select(x => x.Total));
         Assert.Equal(2350m, s.AllTimeTotal);
         Assert.Equal(5, s.AllTimeCount);
+    }
+
+    private DeleteSettlementHandler DeleteSettlement() => new(
+        new FakeSettlementRepository(_store), new FakeGroupRepository(_store), _currentUser, _store);
+
+    [Theory]
+    [InlineData("Bob")]
+    [InlineData("Carol")]
+    [InlineData("Alice")]
+    public async Task Payment_can_be_deleted_by_people_in_it_or_creator(string who)
+    {
+        var s = AddSettlement(_bob.Id, _carol.Id, 50m);
+        _currentUser.UserId = who switch { "Bob" => _bob.Id, "Carol" => _carol.Id, _ => _alice.Id };
+
+        await DeleteSettlement().HandleAsync(new(s.Id));
+
+        Assert.Empty(_store.Settlements);
+    }
+
+    [Fact]
+    public async Task Other_member_cannot_delete_a_payment()
+    {
+        var s = AddSettlement(_alice.Id, _bob.Id, 50m);
+        _currentUser.UserId = _carol.Id;
+
+        await Assert.ThrowsAsync<ForbiddenException>(() => DeleteSettlement().HandleAsync(new(s.Id)));
+        Assert.Single(_store.Settlements);
     }
 }

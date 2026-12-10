@@ -1,5 +1,6 @@
 ﻿using ExpenseTracker.Api.Contracts.Settlements;
 using ExpenseTracker.Application.Features.Settlements.CreateSettlement;
+using ExpenseTracker.Application.Features.Settlements.DeleteSettlement;
 using ExpenseTracker.Application.Features.Settlements.GetGroupSettlements;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,13 +14,23 @@ namespace ExpenseTracker.Api.Controllers
     {
         private readonly CreateSettlementHandler _createSettlementHandler;
         private readonly GetGroupSettlementsHandler _getGroupSettlementsHandler;
+        private readonly DeleteSettlementHandler _deleteSettlementHandler;
 
         public SettlementsController(
-            CreateSettlementHandler createSettlementHandler, 
-            GetGroupSettlementsHandler getGroupSettlementsHandler)
+            CreateSettlementHandler createSettlementHandler,
+            GetGroupSettlementsHandler getGroupSettlementsHandler,
+            DeleteSettlementHandler deleteSettlementHandler)
         {
             _createSettlementHandler = createSettlementHandler;
             _getGroupSettlementsHandler = getGroupSettlementsHandler;
+            _deleteSettlementHandler = deleteSettlementHandler;
+        }
+
+        [HttpDelete("settlements/{settlementId:guid}")]
+        public async Task<IActionResult> Delete(Guid settlementId, CancellationToken cancellationToken)
+        {
+            await _deleteSettlementHandler.HandleAsync(new DeleteSettlementCommand(settlementId), cancellationToken);
+            return NoContent();
         }
 
         [HttpPost("groups/{groupId:guid}/settlements")]

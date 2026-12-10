@@ -107,11 +107,16 @@ internal sealed class FakeSettlementRepository(FakeStore store) : ISettlementRep
     public Task<IReadOnlyList<Settlement>> GetByGroupIdAsync(Guid groupId, CancellationToken ct = default) =>
         Task.FromResult<IReadOnlyList<Settlement>>(store.Settlements.Where(x => x.GroupId == groupId).ToList());
 
+    public Task<Settlement?> GetByIdAsync(Guid id, CancellationToken ct = default) =>
+        Task.FromResult(store.Settlements.FirstOrDefault(x => x.Id == id));
+
     public Task AddAsync(Settlement settlement, CancellationToken ct = default)
     {
         store.Settlements.Add(settlement);
         return Task.CompletedTask;
     }
+
+    public void Remove(Settlement settlement) => store.Settlements.Remove(settlement);
 }
 
 internal sealed class FakeRefreshTokenRepository(FakeStore store) : IRefreshTokenRepository
