@@ -125,6 +125,29 @@ public class ParseExpenseHandlerTests
     }
 
     [Fact]
+    public async Task The_payer_always_shares_a_split_the_model_listed()
+    {
+        var ai = new FakeAi(new ExpenseParseOutput(
+            2400m, "Scuba diving", null, "Entertainment", null, "Bob", ["me", "Carol"]));
+
+        var r = await Handler(ai).HandleAsync(new("Bob paid 2400 for scuba diving, split with me and Carol", _group.Id, null));
+
+        Assert.Equal(_bob.Id, r.PaidByUserId);
+        Assert.Equal([_bob.Id, _alice.Id, _carol.Id], r.SplitWithUserIds);
+    }
+
+    [Fact]
+    public async Task No_split_from_the_model_stays_empty()
+    {
+        var ai = new FakeAi(new ExpenseParseOutput(500m, "Petrol", null, "Transport", null, "Bob", []));
+
+        var r = await Handler(ai).HandleAsync(new("Bob paid 500 for petrol", _group.Id, null));
+
+        Assert.Equal(_bob.Id, r.PaidByUserId);
+        Assert.Empty(r.SplitWithUserIds);
+    }
+
+    [Fact]
     public async Task Falls_back_to_rules_when_ai_fails_or_is_off()
     {
         var failed = await Handler(new FakeAi(null)).HandleAsync(new("pizza 400", null, null));

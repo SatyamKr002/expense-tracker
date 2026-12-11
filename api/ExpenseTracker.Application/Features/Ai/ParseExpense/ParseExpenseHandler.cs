@@ -89,6 +89,9 @@ namespace ExpenseTracker.Application.Features.Ai.ParseExpense
                 .Distinct()
                 .ToList();
 
+            if (paidBy is Guid payer && splitWith.Count > 0 && !splitWith.Contains(payer))
+                splitWith.Insert(0, payer);
+
             return new ParseExpenseResult(
                 CleanAmount(output.Amount),
                 CleanText(output.Description, 250),
