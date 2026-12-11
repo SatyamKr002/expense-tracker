@@ -3,6 +3,8 @@ using ExpenseTracker.Api.ExceptionHandling;
 using ExpenseTracker.Application;
 using ExpenseTracker.Application.Abstractions.Authentication;
 using ExpenseTracker.Infrastructure;
+using ExpenseTracker.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using System.Security.Claims;
@@ -104,6 +106,10 @@ builder.Services.AddHttpContextAccessor();
 
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
+builder.Services
+    .AddHealthChecks()
+    .AddDbContextCheck<AppDbContext>(tags: ["ready"]);
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(options =>
 {
@@ -148,7 +154,7 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
     using var scope = app.Services.CreateScope();
 
     var dbContext = scope.ServiceProvider
-        .GetRequiredService<ExpenseTracker.Infrastructure.Persistence.AppDbContext>();
+        .GetRequiredService<AppDbContext>();
 
     dbContext.Database.Migrate();
 }
@@ -179,5 +185,19 @@ app.UseAuthorization();
 app.UseRateLimiter();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+    {
+        Predicate = _ => false
+    })
+    .AllowAnonymous()
+    .DisableRateLimiting();
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+    {
+        Predicate = check => check.Tags.Contains("ready")
+    })
+    .AllowAnonymous()
+    .DisableRateLimiting();
 
 app.Run();
