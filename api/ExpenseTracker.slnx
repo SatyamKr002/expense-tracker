@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="ExpenseTracker.Api.IntegrationTests/ExpenseTracker.Api.IntegrationTests.csproj" />
   <Project Path="ExpenseTracker.Api/ExpenseTracker.Api.csproj" />
   <Project Path="ExpenseTracker.Application/ExpenseTracker.Application.csproj" />
   <Project Path="ExpenseTracker.Domain/ExpenseTracker.Domain.csproj" />

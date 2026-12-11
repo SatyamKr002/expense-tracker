@@ -78,8 +78,9 @@ builder.Services.AddRateLimiter(options =>
     {
         var response = context.HttpContext.Response;
 
-        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
-            response.Headers.RetryAfter = ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString();
+        response.Headers.RetryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+            ? ((int)Math.Ceiling(retryAfter.TotalSeconds)).ToString()
+            : "60";
 
         var isAuth = context.HttpContext.Request.Path.StartsWithSegments("/api/auth");
 
