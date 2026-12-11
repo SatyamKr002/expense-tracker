@@ -42,14 +42,19 @@
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/groups.png" width="230" alt="Groups list" /><br /><sub><b>Your groups</b></sub></td>
-    <td align="center"><img src="docs/screenshots/group-expenses.png" width="230" alt="Group expenses" /><br /><sub><b>Group expenses</b></sub></td>
-    <td align="center"><img src="docs/screenshots/settle-plan.png" width="230" alt="Settle plan" /><br /><sub><b>Settle plan</b></sub></td>
+    <td align="center"><img src="docs/screenshots/groups.png" width="230" alt="Groups list with overall balance" /><br /><sub><b>Your groups</b></sub></td>
+    <td align="center"><img src="docs/screenshots/group-expenses.png" width="230" alt="Group expenses list" /><br /><sub><b>Group expenses</b></sub></td>
+    <td align="center"><img src="docs/screenshots/shares-split.png" width="230" alt="Adding an expense split by shares" /><br /><sub><b>Split by shares</b></sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/screenshots/shares-split.png" width="230" alt="Shares split" /><br /><sub><b>Split by shares</b></sub></td>
-    <td align="center"><img src="docs/screenshots/balances.png" width="230" alt="Balances" /><br /><sub><b>Balances</b></sub></td>
-    <td align="center"><img src="docs/screenshots/personal.png" width="230" alt="Personal expenses" /><br /><sub><b>Personal budget</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settle-plan.png" width="230" alt="Settle plan and recorded payments" /><br /><sub><b>Settle plan and payments</b></sub></td>
+    <td align="center"><img src="docs/screenshots/payment-undo.png" width="230" alt="Payment recorded with an Undo button" /><br /><sub><b>Undo a payment</b></sub></td>
+    <td align="center"><img src="docs/screenshots/balances.png" width="230" alt="Balances across all groups" /><br /><sub><b>Balances</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/personal.png" width="230" alt="Monthly spending with a six-month chart" /><br /><sub><b>Monthly spending</b></sub></td>
+    <td align="center"><img src="docs/screenshots/personal-history.png" width="230" alt="Personal expenses with search and category filters" /><br /><sub><b>Search and filter</b></sub></td>
+    <td align="center"><img src="docs/screenshots/dark-group-menu.png" width="230" alt="Dark mode with the rename and delete group menu" /><br /><sub><b>Dark mode, group options</b></sub></td>
   </tr>
 </table>
 
