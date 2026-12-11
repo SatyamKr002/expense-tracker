@@ -2,13 +2,14 @@
 
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5049/api').replace(/\/$/, '');
 
-const TOKEN_KEY = 'token';
+let accessToken = null;
 
-export const getStoredToken = () => localStorage.getItem(TOKEN_KEY);
+localStorage.removeItem('token');
 
-export const setStoredToken = (token) => {
-  if (token) localStorage.setItem(TOKEN_KEY, token);
-  else localStorage.removeItem(TOKEN_KEY);
+export const getAccessToken = () => accessToken;
+
+export const setAccessToken = (token) => {
+  accessToken = token || null;
 };
 
 /** Fired when the session cannot be renewed so the app can sign the user out. */
@@ -49,8 +50,8 @@ function withRefreshLock(task) {
 
 async function requestNewAccessToken(failedToken) {
   return withRefreshLock(async () => {
-    // Another tab may have refreshed while we waited for the lock.
-    const current = getStoredToken();
+    // An earlier refresh may have finished while this request was in flight.
+    const current = getAccessToken();
     if (current && current !== failedToken) return current;
 
     const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
@@ -60,9 +61,9 @@ async function requestNewAccessToken(failedToken) {
     });
     if (!response.ok) return null;
 
-    const { accessToken } = await response.json();
-    setStoredToken(accessToken);
-    return accessToken;
+    const result = await response.json();
+    setAccessToken(result.accessToken);
+    return result.accessToken;
   });
 }
 
@@ -96,7 +97,7 @@ async function send(endpoint, method, body, token, extraHeaders) {
 }
 
 async function apiFetch(endpoint, { method = 'GET', body, headers } = {}) {
-  let token = getStoredToken();
+  let token = getAccessToken();
   let response = await send(endpoint, method, body, token, headers);
 
   // Expired access token: renew it once and repeat the request. Auth

@@ -12,6 +12,7 @@ export default function Header() {
     isMobileFrame,
     setIsMobileFrame,
     currentUser,
+    token,
     logoutUser,
     selectedGroupId,
     setSelectedGroupId,
@@ -20,6 +21,7 @@ export default function Header() {
   } = useExpense();
 
   const confirm = useConfirm();
+  const signedIn = Boolean(currentUser && token);
 
   const handleSignOut = async () => {
     const ok = await confirm({
@@ -52,7 +54,7 @@ export default function Header() {
           <button className="icon-btn" onClick={() => setSelectedGroupId(null)} aria-label="Back to groups" title="Back to groups">
             <ChevronLeft size={20} />
           </button>
-        ) : currentUser ? (
+        ) : signedIn ? (
           <>
             <div className="avatar" aria-hidden="true">
               {currentUser.name ? currentUser.name.charAt(0).toUpperCase() : '?'}
@@ -67,7 +69,7 @@ export default function Header() {
 
       <div className="header-actions">
         {/* Currency Switcher */}
-        {currentUser && (
+        {signedIn && (
           <Select
             size="compact"
             align="end"
@@ -99,7 +101,7 @@ export default function Header() {
         </button>
 
         {/* Logout */}
-        {currentUser && (
+        {signedIn && (
           <button className="icon-btn" onClick={handleSignOut} title="Sign out" aria-label="Sign out">
             <LogOut size={18} />
           </button>

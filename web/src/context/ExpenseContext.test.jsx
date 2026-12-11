@@ -10,6 +10,7 @@ vi.mock('../services/api', async (importOriginal) => {
     'loginApi',
     'registerApi',
     'logoutApi',
+    'refreshAccessToken',
     'lookupUserApi',
     'fetchMyGroupsApi',
     'fetchGroupDetailsApi',
@@ -44,7 +45,7 @@ const expenseItems = (from, count) =>
   Array.from({ length: count }, (_, i) => ({ id: `e${from + i}`, groupId: GOA.id, amount: 100, splits: [] }));
 
 function signIn(user = newUser()) {
-  localStorage.setItem('token', user.accessToken);
+  api.refreshAccessToken.mockResolvedValue(user.accessToken);
   localStorage.setItem('currentUser', JSON.stringify({ id: user.userId, name: user.name, email: user.email }));
   return user;
 }
@@ -59,6 +60,8 @@ async function renderLoaded() {
 }
 
 beforeEach(() => {
+  api.setAccessToken(null);
+  api.refreshAccessToken.mockResolvedValue(null);
   api.fetchMyGroupsApi.mockResolvedValue([GOA]);
   api.fetchGroupDetailsApi.mockResolvedValue({
     ...GOA,
@@ -91,6 +94,34 @@ describe('session', () => {
     const { result } = renderContext();
     expect(result.current.token).toBeNull();
     expect(result.current.currentUser).toBeNull();
+    expect(result.current.restoringSession).toBe(false);
+    expect(api.refreshAccessToken).not.toHaveBeenCalled();
+    expect(api.fetchMyGroupsApi).not.toHaveBeenCalled();
+  });
+
+  it('restores a saved session from the refresh cookie', async () => {
+    const user = signIn();
+    const { result } = renderContext();
+
+    expect(result.current.restoringSession).toBe(true);
+    expect(result.current.token).toBeNull();
+
+    await waitFor(() => expect(result.current.restoringSession).toBe(false));
+    expect(api.refreshAccessToken).toHaveBeenCalledWith(null);
+    expect(result.current.token).toBe(user.accessToken);
+    expect(result.current.currentUserId).toBe(user.userId);
+    await waitFor(() => expect(result.current.groups).toEqual([GOA]));
+  });
+
+  it('signs out when a saved session cannot be renewed', async () => {
+    signIn();
+    api.refreshAccessToken.mockResolvedValue(null);
+    const { result } = renderContext();
+
+    await waitFor(() => expect(result.current.restoringSession).toBe(false));
+    expect(result.current.token).toBeNull();
+    expect(result.current.currentUser).toBeNull();
+    expect(localStorage.getItem('currentUser')).toBeNull();
     expect(api.fetchMyGroupsApi).not.toHaveBeenCalled();
   });
 
@@ -103,7 +134,8 @@ describe('session', () => {
 
     expect(api.loginApi).toHaveBeenCalledWith('a@b.com', 'secret123');
     expect(result.current.currentUser).toEqual({ id: user.userId, name: user.name, email: user.email });
-    expect(localStorage.getItem('token')).toBe(user.accessToken);
+    expect(api.getAccessToken()).toBe(user.accessToken);
+    expect(localStorage.getItem('token')).toBeNull();
     expect(JSON.parse(localStorage.getItem('currentUser')).id).toBe(user.userId);
     await waitFor(() => expect(result.current.groups).toEqual([GOA]));
   });
@@ -128,7 +160,7 @@ describe('session', () => {
 
     expect(result.current.token).toBeNull();
     expect(result.current.groups).toEqual([]);
-    expect(localStorage.getItem('token')).toBeNull();
+    expect(api.getAccessToken()).toBeNull();
     expect(localStorage.getItem('currentUser')).toBeNull();
   });
 

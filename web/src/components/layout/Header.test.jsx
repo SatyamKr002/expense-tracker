@@ -10,6 +10,15 @@ describe('Header', () => {
     expect(screen.getByRole('heading', { name: 'Balances' })).toBeInTheDocument();
   });
 
+  it('hides the user and sign out until the session has a token', () => {
+    renderWithApp(<Header />, { token: null, restoringSession: true });
+
+    expect(screen.queryByText(/^Hi,/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Currency' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Switch to dark mode' })).toBeInTheDocument();
+  });
+
   it('shows a back button inside a group', async () => {
     const { user, ctx } = renderWithApp(<Header />, { selectedGroupId: GROUP.id });
 
