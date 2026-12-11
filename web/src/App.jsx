@@ -16,8 +16,12 @@ import ErrorBanner from './components/common/ErrorBanner';
 import { ConfirmProvider } from './components/common/ConfirmDialog';
 
 function MainAppContent() {
-  const { currentUser, token, activeTab, selectedGroupId, activeModal, loadError, refreshAll } =
+  const { currentUser, token, restoringSession, activeTab, selectedGroupId, activeModal, loadError, refreshAll } =
     useExpense();
+
+  if (restoringSession) {
+    return <MobileFrame />;
+  }
 
   if (!currentUser || !token) {
     return (

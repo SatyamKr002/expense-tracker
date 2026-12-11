@@ -7,12 +7,12 @@ import {
   fetchMyGroupsApi,
   fetchPersonalExpensesApi,
   fetchPersonalSummaryApi,
-  getStoredToken,
+  getAccessToken,
   loginApi,
   logoutApi,
   lookupUserApi,
   parseExpenseTextApi,
-  setStoredToken,
+  setAccessToken,
 } from './api';
 
 const BASE = 'http://localhost:5049/api';
@@ -26,6 +26,7 @@ const reply = (status, body) => ({
 let fetchMock;
 
 beforeEach(() => {
+  setAccessToken(null);
   fetchMock = vi.fn();
   vi.stubGlobal('fetch', fetchMock);
 });
@@ -37,19 +38,20 @@ afterEach(() => {
 const urlOf = (call) => call[0];
 const optionsOf = (call) => call[1];
 
-describe('token storage', () => {
-  it('stores and clears the access token', () => {
-    setStoredToken('abc');
-    expect(getStoredToken()).toBe('abc');
+describe('access token', () => {
+  it('keeps the token in memory, never in localStorage', () => {
+    setAccessToken('abc');
+    expect(getAccessToken()).toBe('abc');
+    expect(localStorage.getItem('token')).toBeNull();
 
-    setStoredToken(null);
-    expect(getStoredToken()).toBeNull();
+    setAccessToken(null);
+    expect(getAccessToken()).toBeNull();
   });
 });
 
 describe('requests', () => {
   it('sends GET requests with the bearer token and cookies', async () => {
-    setStoredToken('t1');
+    setAccessToken('t1');
     fetchMock.mockResolvedValueOnce(reply(200, [{ id: 'g1' }]));
 
     const groups = await fetchMyGroupsApi();
@@ -63,7 +65,7 @@ describe('requests', () => {
   });
 
   it('sends JSON bodies with a content type', async () => {
-    setStoredToken('t1');
+    setAccessToken('t1');
     fetchMock.mockResolvedValueOnce(reply(201, { id: 'e1' }));
     const payload = { paidByUserId: 'u1', description: 'Dinner', amount: 300, splitType: 'Equal', participants: [] };
 
@@ -85,7 +87,7 @@ describe('requests', () => {
   });
 
   it('returns null for 204 No Content', async () => {
-    setStoredToken('t1');
+    setAccessToken('t1');
     fetchMock.mockResolvedValueOnce(reply(204));
 
     await expect(deleteGroupApi('g1')).resolves.toBeNull();
@@ -193,7 +195,7 @@ describe('errors', () => {
 
 describe('expired access token', () => {
   it('refreshes once and repeats the request with the new token', async () => {
-    setStoredToken('old');
+    setAccessToken('old');
     fetchMock
       .mockResolvedValueOnce(reply(401))
       .mockResolvedValueOnce(reply(200, { accessToken: 'new' }))
@@ -202,7 +204,7 @@ describe('expired access token', () => {
     const groups = await fetchMyGroupsApi();
 
     expect(groups).toEqual([{ id: 'g1' }]);
-    expect(getStoredToken()).toBe('new');
+    expect(getAccessToken()).toBe('new');
     const [, refresh, retry] = fetchMock.mock.calls;
     expect(urlOf(refresh)).toBe(`${BASE}/auth/refresh`);
     expect(optionsOf(refresh)).toMatchObject({ method: 'POST', credentials: 'include' });
@@ -211,7 +213,7 @@ describe('expired access token', () => {
   });
 
   it('signs the user out when the refresh fails', async () => {
-    setStoredToken('old');
+    setAccessToken('old');
     const onExpired = vi.fn();
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
     fetchMock.mockResolvedValueOnce(reply(401)).mockResolvedValueOnce(reply(401));
@@ -225,7 +227,7 @@ describe('expired access token', () => {
   });
 
   it('signs the user out when the retry is still unauthorized', async () => {
-    setStoredToken('old');
+    setAccessToken('old');
     const onExpired = vi.fn();
     window.addEventListener(AUTH_EXPIRED_EVENT, onExpired);
     fetchMock
@@ -247,7 +249,7 @@ describe('expired access token', () => {
   });
 
   it('treats 401 from login as a wrong password, not an expired session', async () => {
-    setStoredToken('old');
+    setAccessToken('old');
     fetchMock.mockResolvedValueOnce(reply(401, { detail: 'Invalid email or password.' }));
 
     await expect(loginApi('a@b.com', 'wrong')).rejects.toThrow('Invalid email or password.');
@@ -255,7 +257,7 @@ describe('expired access token', () => {
   });
 
   it('shares one refresh between requests that fail together', async () => {
-    setStoredToken('old');
+    setAccessToken('old');
     let finishRefresh;
     fetchMock.mockImplementation((url, options) => {
       if (url.endsWith('/auth/refresh')) {

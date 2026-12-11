@@ -16,14 +16,14 @@ import {
   fetchGroupExpensesApi,
   fetchGroupSettlementsApi,
   fetchMyGroupsApi,
-  getStoredToken,
   loginApi,
   logoutApi,
   lookupUserApi,
+  refreshAccessToken,
   registerApi,
   removeGroupMemberApi,
   renameGroupApi,
-  setStoredToken,
+  setAccessToken,
   updateExpenseApi,
   updatePersonalExpenseApi,
 } from '../services/api';
@@ -114,8 +114,9 @@ async function loadGroupBundle(groupId, shown = 0) {
 }
 
 export function ExpenseProvider({ children }) {
-  const [token, setToken] = useState(() => getStoredToken());
+  const [token, setToken] = useState(null);
   const [currentUser, setCurrentUser] = useState(() => readJson(USER_KEY, null));
+  const [restoringSession, setRestoringSession] = useState(() => Boolean(readJson(USER_KEY, null)));
 
   const [groups, setGroups] = useState([]);
   const [groupData, setGroupData] = useState({});
@@ -150,14 +151,14 @@ export function ExpenseProvider({ children }) {
 
   const startSession = useCallback((result) => {
     const user = { id: result.userId, name: result.name, email: result.email };
-    setStoredToken(result.accessToken);
+    setAccessToken(result.accessToken);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
     setToken(result.accessToken);
     setCurrentUser(user);
   }, []);
 
   const clearSession = useCallback(() => {
-    setStoredToken(null);
+    setAccessToken(null);
     localStorage.removeItem(USER_KEY);
     setToken(null);
     setCurrentUser(null);
@@ -187,6 +188,20 @@ export function ExpenseProvider({ children }) {
     window.addEventListener(AUTH_EXPIRED_EVENT, clearSession);
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, clearSession);
   }, [clearSession]);
+
+  useEffect(() => {
+    if (!restoringSession) return undefined;
+    let active = true;
+    refreshAccessToken(null).then((restored) => {
+      if (!active) return;
+      if (restored) setToken(restored);
+      else clearSession();
+      setRestoringSession(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [restoringSession, clearSession]);
 
   const loginUser = async (email, password) => {
     startSession(await loginApi(email, password));
@@ -449,6 +464,7 @@ export function ExpenseProvider({ children }) {
   const value = {
     // session
     token,
+    restoringSession,
     currentUser,
     currentUserId,
     loginUser,
