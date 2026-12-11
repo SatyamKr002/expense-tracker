@@ -178,7 +178,8 @@ describe('IndividualExpenses: list', () => {
 
     expect(screen.getByRole('heading', { name: 'December expenses' })).toBeInTheDocument();
     expect(screen.getByText('2 entries')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Edit Morning coffee, ₹180' })).toHaveTextContent('Food · 9 Dec · Blue Tokai');
+    const dec9 = new Date(2026, 11, 9).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    expect(screen.getByRole('button', { name: 'Edit Morning coffee, ₹180' })).toHaveTextContent(`Food · ${dec9} · Blue Tokai`);
     expect(lastListCall()).toEqual({ page: 1, pageSize: 20, month: '2026-12', category: undefined, search: undefined });
   });
 
